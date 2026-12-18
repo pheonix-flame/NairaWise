@@ -1,0 +1,144 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: light dark;
+  --bg: #f2f4f7;
+  --card: #ffffff;
+  --text: #101828;
+  --muted: #667085;
+  --line: #eaecf0;
+  --soft: #f6f7f9;
+  --hero: #0e1525;
+  --hero-text: #f2f4f7;
+  --hero-muted: #98a2b3;
+  --hero-line: #242c37;
+  --accent: #3b5bfd;
+  --on-accent: #ffffff;
+  --green: #079455;
+  --green-soft: #e7f8ef;
+  --red: #d92d20;
+  --red-soft: #fdecea;
+  --amber: #b54708;
+  --amber-soft: #fef4e6;
+
+  --seg-debts: var(--red);
+  --seg-work: #98a2b3;
+  --seg-food: #2e90fa;
+  --seg-light: #fdb022;
+  --seg-utilities: #06aed4;
+  --seg-plans: #7a5af8;
+  --seg-savings: var(--green);
+  --seg-rent: var(--accent);
+  --seg-lent: var(--amber);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0b0f14;
+    --card: #151b23;
+    --text: #f2f4f7;
+    --muted: #98a2b3;
+    --line: #242c37;
+    --soft: #1b222c;
+    --hero: #1a2436;
+    --accent: #6b84ff;
+    --green: #32d583;
+    --green-soft: #0f2a1d;
+    --red: #f97066;
+    --red-soft: #3a1714;
+    --amber: #fdb022;
+    --amber-soft: #3a2608;
+  }
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-card: var(--card);
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-soft: var(--soft);
+  --color-hero: var(--hero);
+  --color-hero-text: var(--hero-text);
+  --color-hero-muted: var(--hero-muted);
+  --color-hero-line: var(--hero-line);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-green: var(--green);
+  --color-green-soft: var(--green-soft);
+  --color-red: var(--red);
+  --color-red-soft: var(--red-soft);
+  --color-amber: var(--amber);
+  --color-amber-soft: var(--amber-soft);
+  --color-seg-debts: var(--seg-debts);
+  --color-seg-work: var(--seg-work);
+  --color-seg-food: var(--seg-food);
+  --color-seg-light: var(--seg-light);
+  --color-seg-utilities: var(--seg-utilities);
+  --color-seg-plans: var(--seg-plans);
+  --color-seg-savings: var(--seg-savings);
+  --color-seg-rent: var(--seg-rent);
+  --color-seg-lent: var(--seg-lent);
+
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+
+  --radius-card: 20px;
+  --radius-hero: 24px;
+  --radius-ctl: 12px;
+
+  --breakpoint-wide: 900px;
+}
+
+html,
+body {
+  background: var(--bg);
+  color: var(--text);
+}
+
+body {
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+input,
+select,
+textarea {
+  font-size: 16px;
+}
+
+@utility card {
+  @apply rounded-card bg-card p-5;
+}
+
+@utility hero {
+  @apply rounded-hero bg-hero p-6 text-hero-text;
+}
+
+@utility btn {
+  @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-ctl px-4 font-semibold transition active:scale-[0.98] disabled:opacity-50;
+}
+
+@utility btn-primary {
+  @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-ctl px-4 font-semibold transition active:scale-[0.98] disabled:opacity-50 bg-accent text-on-accent;
+}
+
+@utility btn-soft {
+  @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-ctl px-4 font-semibold transition active:scale-[0.98] disabled:opacity-50 bg-soft text-text;
+}
+
+@utility btn-danger {
+  @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-ctl px-4 font-semibold transition active:scale-[0.98] disabled:opacity-50 bg-red-soft text-red;
+}
+
+@utility input {
+  @apply min-h-11 w-full rounded-ctl border border-line bg-card px-3 text-base text-text outline-none focus:border-accent;
+}
+
+@utility label {
+  @apply mb-1 block text-sm font-semibold text-muted;
+}
+
+@utility chip {
+  @apply inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold;
+}
