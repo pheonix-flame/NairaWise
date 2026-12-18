@@ -71,7 +71,7 @@ export function LoansClient({
         <Tile label="Debt-free month" value={debtFree ? monthLabel(debtFree) : "Debt-free"} />
       </div>
 
-      <div className="grid gap-4 wide:grid-cols-[1fr_380px] wide:items-start">
+      <div className="grid grid-cols-1 gap-4 wide:grid-cols-[1fr_380px] wide:items-start">
         <section className="card">
           {sorted.length === 0 ? (
             <Empty>No loans. Tap + to add one you&apos;re paying.</Empty>

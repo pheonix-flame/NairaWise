@@ -79,7 +79,7 @@ export function SetupClient({ profile, email, currentMonth, fixed, plans, extra 
   };
 
   return (
-    <div className="grid gap-4 wide:grid-cols-2 wide:items-start">
+    <div className="grid grid-cols-1 gap-4 wide:grid-cols-2 wide:items-start">
       <div className="space-y-4">
         <section className="card">
           <h2 className="mb-3 text-xl font-bold">Salary &amp; savings</h2>

@@ -111,7 +111,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
         )}
       </section>
 
-      <div className="grid gap-4 wide:grid-cols-2 wide:items-start">
+      <div className="grid grid-cols-1 gap-4 wide:grid-cols-2 wide:items-start">
         <div className="space-y-4">
           <SavingsCard
             month={m}
