@@ -7,6 +7,7 @@ import { checkDueBy, needsReminder, shouldOpenCheck } from "@/lib/checks";
 import { sendEmail } from "@/lib/mail";
 import { addDays, todayIn } from "@/lib/months";
 import { savingsBalance } from "@/lib/plan";
+import { getSettings } from "@/lib/settings";
 
 const s = schema;
 const DAILY_EMAIL_CAP = 450;
@@ -15,8 +16,8 @@ function random() {
   return crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;
 }
 
-function appUrl(path = "/") {
-  const base = (process.env.AUTH_URL ?? "").replace(/\/$/, "");
+async function appUrl(path = "/") {
+  const base = ((await getSettings()).appUrl ?? "").replace(/\/$/, "");
   return `${base}${path}`;
 }
 
@@ -90,7 +91,7 @@ export async function runDaily(now: Date) {
           heading: "Your money today",
           lines: lines.map((l) => l.text),
           buttonText: checkId ? "Do the savings check" : "Open NairaWise",
-          url: appUrl(checkId ? `/savings/check/${checkId}` : "/"),
+          url: await appUrl(checkId ? `/savings/check/${checkId}` : "/"),
         });
       } catch (e) {
         await db.delete(s.emailLog).where(eq(s.emailLog.id, claimed[0].id));

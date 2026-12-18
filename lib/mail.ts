@@ -1,28 +1,19 @@
 import nodemailer, { type Transporter } from "nodemailer";
+import { getSettings, type SmtpSettings } from "@/lib/settings";
 
-let transport: Transporter | undefined;
+let transport: { sig: string; t: Transporter } | undefined;
 
-function getTransport(): Transporter {
-  if (!transport) {
-    const port = Number(process.env.SMTP_PORT ?? 465);
-    transport = nodemailer.createTransport({
-      host: process.env.SMTP_HOST,
-      port,
-      secure: port === 465,
-      auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
-    });
-  }
-  return transport;
-}
-
-export function smtpServer() {
-  const port = Number(process.env.SMTP_PORT ?? 465);
-  return {
-    host: process.env.SMTP_HOST,
-    port,
-    secure: port === 465,
-    auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
-  };
+export function transportFor(smtp: SmtpSettings): Transporter {
+  const sig = `${smtp.host}|${smtp.port}|${smtp.user}|${smtp.pass}`;
+  if (transport?.sig === sig) return transport.t;
+  const t = nodemailer.createTransport({
+    host: smtp.host,
+    port: smtp.port,
+    secure: smtp.port === 465,
+    auth: { user: smtp.user, pass: smtp.pass },
+  });
+  transport = { sig, t };
+  return t;
 }
 
 function escapeHtml(s: string) {
@@ -59,11 +50,13 @@ ${items}
   return { html, text };
 }
 
-export async function sendEmail(to: string, content: EmailContent) {
+export async function sendEmail(to: string, content: EmailContent, smtpOverride?: SmtpSettings) {
+  const smtp = smtpOverride ?? (await getSettings()).smtp;
+  if (!smtp) throw new Error("Email is not set up yet");
   const { html, text } = renderEmail(content);
-  const result = await getTransport().sendMail({
+  const result = await transportFor(smtp).sendMail({
     to,
-    from: process.env.MAIL_FROM,
+    from: smtp.from,
     subject: content.subject,
     html,
     text,

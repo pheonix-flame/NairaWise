@@ -3,6 +3,7 @@
 import { AuthError } from "next-auth";
 import { signIn } from "@/auth";
 import { SIGN_IN_LIMIT, signInRequestsLastHour } from "@/lib/rate-limit";
+import { getSettings } from "@/lib/settings";
 
 export type LoginState = { error?: string };
 
@@ -12,6 +13,7 @@ export async function requestLink(_prev: LoginState, formData: FormData): Promis
   const email = String(formData.get("email") ?? "")
     .trim()
     .toLowerCase();
+  if (!(await getSettings()).configured) return { error: "This app isn't set up yet. Open /install first." };
   if (!email) return { error: "Fill in Email first" };
   if (!EMAIL.test(email) || email.length > 254) return { error: "That email doesn't look right" };
   if ((await signInRequestsLastHour(email)) >= SIGN_IN_LIMIT) {

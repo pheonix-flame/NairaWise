@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { IconBell, IconCalendarDue, IconCash, IconPigMoney, IconUsers, IconMailCheck } from "@tabler/icons-react";
 import { auth } from "@/auth";
+import { getSettings } from "@/lib/settings";
 import { LoginForm } from "./LoginForm";
 
 export const dynamic = "force-dynamic";
@@ -17,6 +18,7 @@ export default async function LoginPage({
 }: {
   searchParams: Promise<{ sent?: string; error?: string }>;
 }) {
+  if (!(await getSettings()).configured) redirect("/install");
   const session = await auth();
   if (session?.user) redirect("/");
   const { sent, error } = await searchParams;

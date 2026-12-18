@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useState, useTransition } from "react";
-import { IconDeviceMobile, IconLogout } from "@tabler/icons-react";
+import { IconDeviceMobile, IconLogout, IconMailCog } from "@tabler/icons-react";
+import { updateEmailSettings } from "@/lib/actions/install";
+import { EmailSettingsForm } from "@/components/install/EmailSettingsForm";
 import {
   deleteExtraIncome,
   deleteFixedCost,
@@ -40,6 +42,7 @@ export interface SetupProps {
   fixed: { id: string; name: string; amountKobo: number; kind: FixedKind }[];
   plans: { id: string; name: string; amountKobo: number; month: string }[];
   extra: { id: string; name: string; amountKobo: number; month: string; kind: keyof typeof EXTRA_KIND_LABEL }[];
+  mail: { fromEnv: boolean; user: string; provider: string; host: string; port: string; senderName: string } | null;
 }
 
 const profileFields: Field[] = [
@@ -69,7 +72,7 @@ const rentFields: Field[] = [
 const kindOptions = (Object.keys(FIXED_KIND_LABEL) as FixedKind[]).map((k) => ({ value: k, label: FIXED_KIND_LABEL[k] }));
 const extraOptions = (Object.keys(EXTRA_KIND_LABEL) as (keyof typeof EXTRA_KIND_LABEL)[]).map((k) => ({ value: k, label: EXTRA_KIND_LABEL[k] }));
 
-export function SetupClient({ profile, email, currentMonth, fixed, plans, extra }: SetupProps) {
+export function SetupClient({ profile, email, currentMonth, fixed, plans, extra, mail }: SetupProps) {
   const [reminders, setRem] = useState(profile.emailReminders);
   const [remPending, startRem] = useTransition();
   const [saved, setSaved] = useState<string | null>(null);
@@ -212,6 +215,30 @@ export function SetupClient({ profile, email, currentMonth, fixed, plans, extra 
           onSave={saveExtraIncome}
           onDelete={deleteExtraIncome}
         />
+
+        {mail && (
+          <section className="card">
+            <h2 className="mb-1 flex items-center gap-2 text-xl font-bold">
+              <IconMailCog size={22} stroke={1.75} /> App email (owner only)
+            </h2>
+            {mail.fromEnv ? (
+              <p className="text-sm text-muted">Email is set with environment variables in Vercel ({mail.user}). Change it there.</p>
+            ) : (
+              <>
+                <p className="mb-3 text-sm text-muted">
+                  Sends everyone&apos;s sign-in links and reminders. Now: {mail.user || "not set"}. We send you a test email before saving.
+                </p>
+                <EmailSettingsForm
+                  smtpFromEnv={false}
+                  initial={{ provider: mail.provider, smtpUser: mail.user, smtpPass: "", senderName: mail.senderName, smtpHost: mail.host, smtpPort: mail.port }}
+                  submitLabel="Test and save"
+                  onSubmit={updateEmailSettings}
+                  onDone={() => flash("Email settings saved")}
+                />
+              </>
+            )}
+          </section>
+        )}
 
         <form action={signOutAction} className="card">
           <button type="submit" className="btn-soft w-full">

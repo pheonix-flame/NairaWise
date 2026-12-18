@@ -283,3 +283,9 @@ export const signInRequests = pgTable(
   },
   (t) => [index("sign_in_requests_email").on(t.email, t.createdAt)],
 );
+
+export const appSettings = pgTable("app_settings", {
+  key: text("key").primaryKey(),
+  value: text("value").notNull(),
+  updatedAt: tstz("updated_at").notNull().defaultNow(),
+});

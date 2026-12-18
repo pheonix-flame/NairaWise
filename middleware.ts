@@ -14,5 +14,5 @@ export function middleware(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!login|api/auth|api/cron|ocr/|_next/static|_next/image|favicon.ico|robots.txt).*)"],
+  matcher: ["/((?!login|install|api/auth|api/cron|ocr/|_next/static|_next/image|favicon.ico|robots.txt).*)"],
 };
