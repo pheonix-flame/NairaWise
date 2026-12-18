@@ -1,6 +1,10 @@
 import { TabBar } from "@/components/TabBar";
+import { requireUserId } from "@/lib/session";
 
-export default function AppLayout({ children }: { children: React.ReactNode }) {
+export const dynamic = "force-dynamic";
+
+export default async function AppLayout({ children }: { children: React.ReactNode }) {
+  await requireUserId();
   return (
     <>
       <TabBar />
