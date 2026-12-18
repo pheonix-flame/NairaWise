@@ -24,13 +24,13 @@ const TTL_MS = 30_000;
 let cache: { at: number; value: AppSettings } | null = null;
 
 function key(): Buffer {
-  const material = process.env.SETTINGS_KEY || process.env.AUTH_SECRET || process.env.DATABASE_URL || "";
+  const material = process.env.SETTINGS_KEY || process.env.DATABASE_URL || "";
   return createHash("sha256").update(`nairawise-settings:${material}`).digest();
 }
 
 export function encrypt(plain: string): string {
   const iv = randomBytes(12);
-  const c = createCipheriv("aes-256-gcm", key(), iv);
+  const c = createCipheriv("aes-256-gcm", key(), iv, { authTagLength: 16 });
   const body = Buffer.concat([c.update(plain, "utf8"), c.final()]);
   return ["v1", iv.toString("base64"), c.getAuthTag().toString("base64"), body.toString("base64")].join(".");
 }
@@ -39,8 +39,10 @@ export function decrypt(sealed: string): string | null {
   try {
     const [v, iv, tag, body] = sealed.split(".");
     if (v !== "v1") return null;
-    const d = createDecipheriv("aes-256-gcm", key(), Buffer.from(iv, "base64"));
-    d.setAuthTag(Buffer.from(tag, "base64"));
+    const authTag = Buffer.from(tag, "base64");
+    if (authTag.length !== 16) return null;
+    const d = createDecipheriv("aes-256-gcm", key(), Buffer.from(iv, "base64"), { authTagLength: 16 });
+    d.setAuthTag(authTag);
     return Buffer.concat([d.update(Buffer.from(body, "base64")), d.final()]).toString("utf8");
   } catch {
     return null;

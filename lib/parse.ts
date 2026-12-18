@@ -94,13 +94,21 @@ export function findAmountOut(raw: string, balanceKobo: number | null): number |
   return best?.kobo ?? null;
 }
 
+const MASK_BEFORE = /[*xX•·#.]{2,}\s?$/;
+const DIGITS_BEFORE = /(?:^|\D)\d{6}$/;
+const LABEL_BEFORE = /(?:account|acct|a\/c|ending|no\.?|number)\D{0,20}$/i;
+
 export function hasLast4(raw: string, last4: string): boolean {
   if (!/^\d{4}$/.test(last4)) return false;
   const text = raw.replace(/\s+/g, " ");
-  const masked = new RegExp(`[*xX•·#.]{2,}\\s?${last4}(?!\\d)`);
-  const full = new RegExp(`(?<!\\d)\\d{6}${last4}(?!\\d)`);
-  const labelled = new RegExp(`(account|acct|a/c|ending|no\\.?|number)[^\\d]{0,20}(?<!\\d)${last4}(?!\\d)`, "i");
-  return masked.test(text) || full.test(text) || labelled.test(text);
+  for (let i = text.indexOf(last4); i !== -1; i = text.indexOf(last4, i + 1)) {
+    const after = text[i + 4] ?? "";
+    if (/\d/.test(after)) continue;
+    const before = text.slice(Math.max(0, i - 30), i);
+    if (/\d$/.test(before) && !DIGITS_BEFORE.test(before)) continue;
+    if (MASK_BEFORE.test(before) || DIGITS_BEFORE.test(before) || LABEL_BEFORE.test(before)) return true;
+  }
+  return false;
 }
 
 export interface ReadResult {

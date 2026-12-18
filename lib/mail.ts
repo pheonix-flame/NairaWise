@@ -29,24 +29,36 @@ export interface EmailContent {
   footer?: string;
 }
 
+function el(tag: string, style: string, inner: string, attrs = "") {
+  return "<" + tag + attrs + ' style="' + style + '">' + inner + "</" + tag + ">";
+}
+
+function row(style: string, inner: string) {
+  return "<tr>" + el("td", style, inner) + "</tr>";
+}
+
 export function renderEmail({ heading, lines, buttonText, url, footer }: EmailContent) {
   const foot = footer ?? "Turn off reminders in Setup.";
   const items = lines
-    .map(
-      (l) =>
-        `<tr><td style="padding:10px 0;border-bottom:1px solid #eaecf0;font-size:15px;line-height:22px;color:#101828">${escapeHtml(l)}</td></tr>`,
-    )
+    .map((l) => row("padding:10px 0;border-bottom:1px solid #eaecf0;font-size:15px;line-height:22px;color:#101828", escapeHtml(l)))
     .join("");
-  const html = `<!doctype html><html><body style="margin:0;padding:0;background:#f2f4f7;font-family:'Plus Jakarta Sans',Arial,sans-serif">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f2f4f7;padding:24px 12px"><tr><td align="center">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;background:#ffffff;border-radius:20px;padding:24px">
-<tr><td style="font-size:13px;font-weight:700;color:#667085;padding-bottom:8px">NairaWise</td></tr>
-<tr><td style="font-size:20px;font-weight:800;color:#101828;padding-bottom:12px">${escapeHtml(heading)}</td></tr>
-${items}
-<tr><td style="padding-top:20px"><a href="${escapeHtml(url)}" style="display:inline-block;background:#3b5bfd;color:#ffffff;text-decoration:none;font-weight:700;padding:12px 20px;border-radius:12px">${escapeHtml(buttonText)}</a></td></tr>
-<tr><td style="padding-top:20px;font-size:12px;color:#667085">${escapeHtml(foot)}</td></tr>
-</table></td></tr></table></body></html>`;
-  const text = `${heading}\n\n${lines.map((l) => `- ${l}`).join("\n")}\n\n${buttonText}: ${url}\n\n${foot}\n`;
+  const button = el(
+    "a",
+    "display:inline-block;background:#3b5bfd;color:#ffffff;text-decoration:none;font-weight:700;padding:12px 20px;border-radius:12px",
+    escapeHtml(buttonText),
+    ' href="' + escapeHtml(url) + '"',
+  );
+  const card =
+    row("font-size:13px;font-weight:700;color:#667085;padding-bottom:8px", "NairaWise") +
+    row("font-size:20px;font-weight:800;color:#101828;padding-bottom:12px", escapeHtml(heading)) +
+    items +
+    row("padding-top:20px", button) +
+    row("padding-top:20px;font-size:12px;color:#667085", escapeHtml(foot));
+  const inner = el("table", "max-width:480px;background:#ffffff;border-radius:20px;padding:24px", card, ' role="presentation" width="100%" cellpadding="0" cellspacing="0"');
+  const outer = el("table", "background:#f2f4f7;padding:24px 12px", "<tr>" + el("td", "", inner, ' align="center"') + "</tr>", ' role="presentation" width="100%" cellpadding="0" cellspacing="0"');
+  const html =
+    "<!doctype html><html>" + el("body", "margin:0;padding:0;background:#f2f4f7;font-family:'Plus Jakarta Sans',Arial,sans-serif", outer) + "</html>";
+  const text = [heading, "", ...lines.map((l) => "- " + l), "", buttonText + ": " + url, "", foot, ""].join("\n");
   return { html, text };
 }
 

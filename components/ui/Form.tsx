@@ -56,21 +56,15 @@ export function FieldInput({
       </label>
     );
   }
-  const common = {
-    id,
-    name: field.name,
-    className: "input",
-    placeholder: field.placeholder,
-    value: typeof value === "string" ? value : "",
-    onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => onChange(e.target.value),
-  };
+  const str = typeof value === "string" ? value : "";
+  const change = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => onChange(e.target.value);
   return (
     <div>
       <label htmlFor={id} className="label">
         {field.label}
       </label>
       {field.type === "select" ? (
-        <select {...common}>
+        <select id={id} name={field.name} className="input" value={str} onChange={change}>
           {field.options?.map((o) => (
             <option key={o.value} value={o.value}>
               {o.label}
@@ -78,10 +72,15 @@ export function FieldInput({
           ))}
         </select>
       ) : field.type === "textarea" ? (
-        <textarea {...common} rows={3} className="input py-2" />
+        <textarea id={id} name={field.name} className="input py-2" rows={3} placeholder={field.placeholder} value={str} onChange={change} />
       ) : (
         <input
-          {...common}
+          id={id}
+          name={field.name}
+          className="input"
+          placeholder={field.placeholder}
+          value={str}
+          onChange={change}
           type={field.type === "money" ? "text" : field.type}
           inputMode={field.type === "money" ? "decimal" : field.type === "number" ? "numeric" : undefined}
           min={field.min}

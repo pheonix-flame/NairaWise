@@ -23,7 +23,7 @@ export function LoanAdvisor({ ctx, onAdded }: { ctx: LoanContext; onAdded: () =>
 
   const parsed = useMemo(() => {
     const amount = toKobo(String(v.amount));
-    const rate = Number(String(v.rate).replace("%", ""));
+    const rate = Number(String(v.rate).replace(/%/g, ""));
     const months = Number(v.months);
     const monthly = v.monthly ? toKobo(String(v.monthly)) : null;
     if (!amount || amount <= 0) return { error: v.amount ? "Loan amount should be a number like 100000" : "Fill in Loan amount first" };
