@@ -2,14 +2,16 @@
 
 import { markMoved } from "@/lib/actions/savings";
 import { naira } from "@/lib/money";
+import { checkDeposit, TOLERANCE_KOBO } from "@/lib/verify-rules";
 import { Sheet } from "@/components/ui/Sheet";
-import { useAction } from "@/components/ui/bits";
+import { VerifyPanel } from "./VerifyPanel";
 
 export function MoveSheet({
   open,
   onClose,
   depositId,
   amountKobo,
+  expectedBalanceKobo,
   alreadyMoved,
 }: {
   open: boolean;
@@ -19,14 +21,31 @@ export function MoveSheet({
   expectedBalanceKobo: number;
   alreadyMoved: boolean;
 }) {
-  const act = useAction();
   return (
     <Sheet open={open} onClose={onClose} title={alreadyMoved ? "Verify your savings" : "I've moved it"}>
-      <p className="mb-4 text-muted">Moved {naira(amountKobo)} into your savings account?</p>
-      {act.error && <p className="mb-2 text-sm font-semibold text-red">{act.error}</p>}
-      <button type="button" className="btn-primary w-full" disabled={act.pending} onClick={() => act.go(() => markMoved({ id: depositId }), onClose)}>
-        Yes, mark it moved
-      </button>
+      <p className="mb-4 text-muted">
+        Show us a bank screenshot with the {naira(amountKobo)} you moved and your new balance. We expect a balance of at least {naira(expectedBalanceKobo)}.
+      </p>
+      {open && (
+        <VerifyPanel
+          allowPdf={false}
+          evaluate={(r) => {
+            const v = checkDeposit({
+              acceptedKobo: amountKobo,
+              expectedBalanceKobo,
+              amountsSeen: r.amountsKobo,
+              balanceSeenKobo: r.balanceKobo,
+              last4Found: r.last4Found,
+            });
+            const match = r.amountsKobo.find((a) => Math.abs(a - amountKobo) <= TOLERANCE_KOBO) ?? null;
+            return { ...v, amountSeenKobo: match, balanceSeenKobo: r.balanceKobo };
+          }}
+          onSave={(p) => markMoved({ id: depositId, result: p.result, amountSeenKobo: p.amountSeenKobo, balanceSeenKobo: p.balanceSeenKobo })}
+          onSkip={alreadyMoved ? undefined : () => markMoved({ id: depositId })}
+          skipLabel="Save without a screenshot (unverified)"
+          onDone={onClose}
+        />
+      )}
     </Sheet>
   );
 }
