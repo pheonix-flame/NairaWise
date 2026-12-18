@@ -2,12 +2,13 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { SavingsClient, type HistoryItem } from "@/components/savings/SavingsClient";
 import { BalanceChart } from "@/components/savings/BalanceChart";
 import { loadAll } from "@/lib/data";
-import { monthLabel } from "@/lib/months";
+import { monthLabel, todayIn } from "@/lib/months";
 import { potBalance, savingsHistory } from "@/lib/plan";
 import { requireUserId } from "@/lib/session";
 
-export default async function SavingsPage() {
+export default async function SavingsPage({ searchParams }: { searchParams: Promise<{ takeOut?: string }> }) {
   const d = await loadAll(await requireUserId());
+  const { takeOut } = await searchParams;
   const { input, today } = d;
   const balance = potBalance(input, "savings");
   const rentBal = potBalance(input, "rent");
@@ -48,7 +49,7 @@ export default async function SavingsPage() {
       .map((c) => ({
         type: "check" as const,
         id: c.id,
-        date: (c.completedAt ?? c.createdAt).toISOString().slice(0, 10),
+        date: todayIn(d.profile.timezone, c.completedAt ?? c.createdAt),
         status: c.status as "passed" | "flagged",
         expectedKobo: c.expectedKobo,
         seenKobo: c.bankBalanceSeenKobo,
@@ -59,7 +60,7 @@ export default async function SavingsPage() {
   const verifiedDates = [
     ...d.deposits.filter((x) => x.verified === "passed" && x.verifiedOn).map((x) => x.verifiedOn!),
     ...d.withdrawals.filter((w) => w.verified === "passed" && w.verifiedOn).map((w) => w.verifiedOn!),
-    ...d.checks.filter((c) => c.status === "passed" && c.completedAt).map((c) => c.completedAt!.toISOString().slice(0, 10)),
+    ...d.checks.filter((c) => c.status === "passed" && c.completedAt).map((c) => todayIn(d.profile.timezone, c.completedAt!)),
   ].sort();
 
   const openCheck = d.checks.find((c) => c.status === "open" || c.status === "overdue");
@@ -74,8 +75,9 @@ export default async function SavingsPage() {
         lastVerified={verifiedDates.at(-1) ?? null}
         today={today}
         history={history}
-        openCheck={openCheck ? { id: openCheck.id, status: openCheck.status, dueBy: openCheck.dueBy.toISOString().slice(0, 10) } : null}
+        openCheck={openCheck ? { id: openCheck.id, status: openCheck.status, dueBy: todayIn(d.profile.timezone, openCheck.dueBy) } : null}
         rent={input.rent.mode === "none" ? null : { balanceKobo: rentBal, amountKobo: input.rent.amountKobo, mode: input.rent.mode, nextDue: input.rent.nextDue }}
+        startTakeOut={takeOut === "1"}
         chart={<BalanceChart points={savingsHistory(input, d.currentMonth)} />}
       />
     </>

@@ -73,3 +73,28 @@ describe("quick loan advice", () => {
     expect(a.totalInterestKobo).toBe(N(20000));
   });
 });
+
+import { checkDueBy, needsReminder, shouldOpenCheck } from "@/lib/checks";
+
+describe("random savings checks", () => {
+  const now = new Date("2026-12-18T06:00:00Z");
+  const base = { savingsKobo: 100, hasOpenCheck: false, lastCheckAt: null, now, random: 0.01 };
+  it("opens with probability 1/12 when eligible", () => {
+    expect(shouldOpenCheck(base)).toBe(true);
+    expect(shouldOpenCheck({ ...base, random: 1 / 12 })).toBe(false);
+  });
+  it("needs savings, no open check and 10 days since the last", () => {
+    expect(shouldOpenCheck({ ...base, savingsKobo: 0 })).toBe(false);
+    expect(shouldOpenCheck({ ...base, hasOpenCheck: true })).toBe(false);
+    expect(shouldOpenCheck({ ...base, lastCheckAt: new Date("2026-12-10T06:00:00Z") })).toBe(false);
+    expect(shouldOpenCheck({ ...base, lastCheckAt: new Date("2026-12-08T06:00:00Z") })).toBe(true);
+  });
+  it("is due in 3 days and reminds once after that", () => {
+    const dueBy = checkDueBy(now);
+    expect(dueBy.toISOString()).toBe("2026-12-21T06:00:00.000Z");
+    expect(needsReminder({ status: "open", reminded: false, dueBy }, new Date("2026-12-20T06:00:00Z"))).toBe(false);
+    expect(needsReminder({ status: "open", reminded: false, dueBy }, new Date("2026-12-21T06:00:00Z"))).toBe(true);
+    expect(needsReminder({ status: "open", reminded: true, dueBy }, new Date("2026-12-22T06:00:00Z"))).toBe(false);
+    expect(needsReminder({ status: "passed", reminded: false, dueBy }, new Date("2026-12-22T06:00:00Z"))).toBe(false);
+  });
+});

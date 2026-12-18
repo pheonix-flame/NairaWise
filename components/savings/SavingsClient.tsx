@@ -65,6 +65,7 @@ export function SavingsClient({
   openCheck,
   rent,
   chart,
+  startTakeOut = false,
 }: {
   balanceKobo: number;
   putInKobo: number;
@@ -75,6 +76,7 @@ export function SavingsClient({
   openCheck: { id: string; status: string; dueBy: string } | null;
   rent: { balanceKobo: number; amountKobo: number; mode: string; nextDue: string | null } | null;
   chart: React.ReactNode;
+  startTakeOut?: boolean;
 }) {
   const [sheet, setSheet] = useState<
     | { kind: "takeOut" | "add" | "rentPaid" | "rentAdd" }
@@ -82,7 +84,7 @@ export function SavingsClient({
     | { kind: "verifyWithdrawal"; id: string; amountKobo: number; expectedBalanceKobo: number }
     | { kind: "edit"; item: Extract<HistoryItem, { type: "deposit" | "withdrawal" }> }
     | null
-  >(null);
+  >(startTakeOut ? { kind: "takeOut" } : null);
   const [open, setOpen] = useState<string | null>(null);
   const act = useAction();
   const close = () => setSheet(null);
