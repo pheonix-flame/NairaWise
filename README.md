@@ -1,9 +1,13 @@
+<p align="center"><img src="public/icons/logo.png" alt="NairaWise: smart spending and budgeting" width="200"></p>
+
 # NairaWise
 
 A free personal money planner for people paid in naira. Tell it your salary, loans, people who owe you and your monthly costs. It shows what is **free to spend** each month, suggests how much to save, puts rent money aside, and reminds you by email when something needs attention.
 
 - Works on phones first. Bottom tabs on phones, top tabs on wider screens (900px and up). Follows your phone's dark mode.
 - Your bank screenshots and statements are **read on your device only**. They are never uploaded or stored.
+- Sign in with a 6-digit code from your email (no passwords, no links to tap).
+- Install it on your phone like an app and get your reminders as notifications.
 - Free to run: GitHub + Vercel Hobby + Neon Free + a Gmail App Password.
 
 <p>
@@ -49,11 +53,24 @@ A free personal money planner for people paid in naira. Tell it your salary, loa
 - *Take out*: you can't take out more than you have, and the withdrawal is checked against your bank screenshot.
 - Random savings checks (about once a month): show your balance with a screenshot or a statement PDF.
 
-**Email reminders** (once a day, can be turned off in Setup): loans due in 3 days and today, "have you been paid?", people to ask, savings not moved, and savings checks.
+**Reminders** (once a day, by email and/or phone notification, each can be turned off in Setup): loans due in 3 days and today, "have you been paid?", people to ask, savings not moved, and savings checks.
+
+**Phone app (PWA)**
+- Install NairaWise from the browser (Android/desktop: *Install app*; iPhone: Safari → Share → *Add to Home Screen*). It opens full screen with the NairaWise icon.
+- Turn on notifications in **Setup → Phone app and notifications**, per device. iPhone needs iOS 16.4 or later, and NairaWise must be opened from the home screen first.
+- Nothing is cached offline, so you never see old money figures.
+
+**Sign-in**
+- Type your email, then the 6-digit code we email you. The code works once, for 15 minutes.
+- If you switch to your email app and back, the app remembers you're waiting for a code.
 
 ## Screenshots
 
 These are taken from the running app with sample data.
+
+| Sign in | Code | Notifications |
+|---|---|---|
+| <img src="docs/screenshots/login-mobile.png" width="160"> | <img src="docs/screenshots/login-code-mobile.png" width="160"> | <img src="docs/screenshots/notifications-card.png" width="220"> |
 
 | Home | People | Loans | Savings | Setup |
 |---|---|---|---|---|
@@ -100,7 +117,8 @@ Desktop (top tabs from 900px):
 | Code | **GitHub** | Stores the code. GitHub Actions runs the tests and security checks on every push. |
 | App | **Vercel Hobby** | Connects to your GitHub repo and deploys the app on every push. Runs the daily reminder job. |
 | Database | **Neon Free** (added from inside Vercel) | Stores your plan. |
-| Email | **Gmail App Password** | Sends sign-in links and reminders. |
+| Email | **Gmail App Password** | Sends sign-in codes and reminders. |
+| Notifications | Browser push services (Google, Apple, Mozilla, Microsoft) | Free. Keys are made for you on first use. |
 
 You don't need to put any passwords in files. On the first visit, the app's **setup page** (`/install`) asks for your email details and saves them in the database. The email password is encrypted.
 
@@ -139,7 +157,7 @@ Use two branches: `main` (the live site) and `uat` (testing). Work goes to `uat`
    - **your email** (you become the owner),
    - the email service (Gmail or Yahoo), the app's Gmail address and the **App Password**.
 3. The app sends a test email. If it arrives, the settings are saved and you go to sign in.
-4. Sign in with your email → click the link in the email.
+4. Sign in: type your email → open the email → type the 6-digit code into NairaWise.
 
 Later, the owner can change the email settings in **Setup → App email**. After setup, `/install` can't be used again.
 
@@ -152,7 +170,17 @@ Later, the owner can change the email settings in **Setup → App email**. After
 3. Add your **loans** and **people**.
 4. The next morning (about 7am Lagos time) check that the reminder email arrived.
 
-### 6. Test and release (uat → main)
+### 6. Install it on your phone and turn on notifications
+
+1. Open your live link on your phone.
+   - **Android (Chrome)**: tap **Install app** in Setup, or the browser menu → *Install app*.
+   - **iPhone (Safari)**: tap **Share** → **Add to Home Screen**, then open NairaWise from the home screen.
+2. Sign in, go to **Setup → Phone app and notifications** → **Turn on** → allow notifications.
+3. Tap **Send a test notification**. It should pop up within a few seconds.
+
+Reminders arrive with the daily job (about 7am Lagos time). Email and notifications are separate: turn email off in Setup if you only want notifications.
+
+### 7. Test and release (uat → main)
 
 1. Push to `uat` → Vercel builds a UAT link (`https://nairawise-git-uat-<your-team>.vercel.app`, shown on the deployment page) → GitHub Actions runs the checks.
 2. On a new UAT database, visit `/install` on the UAT link once (same steps as above).
@@ -225,7 +253,8 @@ GitHub Actions (`.github/workflows/ci.yml`) runs on every push to `uat` and ever
 
 - **Screenshots and statements never leave your device.** They are read in the browser (Tesseract for images, PDF.js for statements; both are served from the app itself). Only the result is saved: passed or flagged, and the numbers compared. A Content-Security-Policy with `connect-src 'self'` stops the page from sending data to any other site.
 - **Account numbers**: only the last 4 digits are kept, in your browser's local storage, never in the database.
-- **Sign-in** is by email link only (no passwords). At most 5 sign-in emails per address per hour. Sessions last 30 days.
+- **Sign-in** is by a 6-digit email code (no passwords). The code works once, for 15 minutes, and only the newest code works. At most 5 sign-in emails per address per hour. After 5 wrong codes in 15 minutes the code is thrown away, and after 10 wrong codes in a day the email is locked until tomorrow. The sign-in route only accepts a code that went through this check (a short-lived signed cookie), so it can't be guessed directly. Sessions last 30 days.
+- **Notifications** only go to the real browser push services (Google, Apple, Mozilla, Microsoft), never to any other address. The private key is stored encrypted. Signing out turns notifications off on that device. Notifications show a short summary only.
 - **Every read and write** goes through server actions that check your session and only touch your own rows.
 - **Setup page**: protected by the setup code (`CRON_SECRET`, compared in constant time), and locked once setup is done. The email password is stored encrypted (AES-256-GCM). The sign-in secret is generated for you and stored in the database; anyone with database access could read it, so keep the database private (or set `AUTH_SECRET` in Vercel instead).
 - **Reminder job**: `/api/cron/daily` refuses requests without `Authorization: Bearer <CRON_SECRET>`.
@@ -261,7 +290,10 @@ lib/urgency.ts  who to ask for money and when
 lib/payday.ts   payday window and "have you been paid?"
 lib/advice.ts   extra-pay advice     lib/loan-advice.ts  quick-loan advice
 lib/parse.ts    reading amounts and balances from screenshot/statement text
-lib/digest.ts   the daily reminder email
+lib/digest.ts   the daily reminder (email and notification)
+lib/otp*.ts     sign-in codes and wrong-code limits
+lib/push*.ts    phone notifications
+public/sw.js    service worker: shows notifications (no offline cache)
 lib/db/         Drizzle schema and connection     drizzle/  SQL migrations
 tests/          Vitest tests
 docs/           screenshots and design mock-ups
