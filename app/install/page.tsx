@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { redirect } from "next/navigation";
 import { sql } from "drizzle-orm";
 import { IconDatabaseOff, IconKey } from "@tabler/icons-react";
@@ -34,10 +35,11 @@ export default async function InstallPage() {
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-5 px-4 py-10">
+      <Image src="/icons/icon-192.png" alt="NairaWise" width={64} height={64} priority className="mx-auto rounded-card shadow-sm" />
       <div className="hero">
         <p className="text-sm font-semibold text-hero-muted">First-time setup</p>
         <h1 className="mt-1 text-3xl font-extrabold">Set up NairaWise</h1>
-        <p className="mt-2 text-hero-muted">Two minutes: connect the email that sends sign-in links and reminders.</p>
+        <p className="mt-2 text-hero-muted">Two minutes: connect the email that sends sign-in codes and reminders.</p>
       </div>
       {!db ? (
         <Problem Icon={IconDatabaseOff} title="Connect a database first">
