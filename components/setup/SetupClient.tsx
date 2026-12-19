@@ -6,6 +6,7 @@ import { IconChevronRight, IconDeviceMobile, IconHistory, IconLogout, IconMailCo
 import { updateEmailSettings } from "@/lib/actions/install";
 import { EmailSettingsForm } from "@/components/install/EmailSettingsForm";
 import { AppCard, forgetThisDevice } from "./AppCard";
+import { PrivacyCard } from "./PrivacyCard";
 import {
   deleteExtraIncome,
   deleteFixedCost,
@@ -47,6 +48,8 @@ export interface SetupProps {
   mail: { fromEnv: boolean; user: string; provider: string; host: string; port: string; senderName: string } | null;
   /** How many plans and extra pay entries are in past months (shown on the History page). */
   pastCount: { plans: number; extra: number };
+  /** Hide amounts: whether it's on, and whether you just signed in with an email code (so a forgotten PIN can be turned off). */
+  amountLock: { on: boolean; canResetWithoutPin: boolean };
 }
 
 function HistoryLink({ count, what }: { count: number; what: string }) {
@@ -90,7 +93,7 @@ const rentFields: Field[] = [
 const kindOptions = (Object.keys(FIXED_KIND_LABEL) as FixedKind[]).map((k) => ({ value: k, label: FIXED_KIND_LABEL[k] }));
 const extraOptions = (Object.keys(EXTRA_KIND_LABEL) as (keyof typeof EXTRA_KIND_LABEL)[]).map((k) => ({ value: k, label: EXTRA_KIND_LABEL[k] }));
 
-export function SetupClient({ profile, email, currentMonth, fixed, plans, extra, mail, pastCount }: SetupProps) {
+export function SetupClient({ profile, email, currentMonth, fixed, plans, extra, mail, pastCount, amountLock }: SetupProps) {
   const [reminders, setRem] = useState(profile.emailReminders);
   const [remPending, startRem] = useTransition();
   const [saved, setSaved] = useState<string | null>(null);
@@ -163,6 +166,7 @@ export function SetupClient({ profile, email, currentMonth, fixed, plans, extra,
         </section>
 
         <AppCard />
+        <PrivacyCard {...amountLock} />
       </div>
 
       <div className="space-y-4">

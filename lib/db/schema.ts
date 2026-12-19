@@ -86,6 +86,12 @@ export const profiles = pgTable("profiles", {
   rentAmountKobo: kobo("rent_amount_kobo").notNull().default(0),
   rentNextDue: day("rent_next_due"),
   openingRentKobo: kobo("opening_rent_kobo").notNull().default(0),
+  /** Blur amounts until the PIN is typed. */
+  hideAmounts: boolean("hide_amounts").notNull().default(false),
+  /** scrypt hash of the PIN; never the PIN itself. */
+  amountPinHash: text("amount_pin_hash"),
+  /** After signing in with an email code, a forgotten PIN can be turned off until this time. */
+  pinResetUntil: tstz("pin_reset_until"),
 });
 
 export const salaryReceipts = pgTable(

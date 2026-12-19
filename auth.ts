@@ -7,6 +7,8 @@ import { getSettings } from "@/lib/settings";
 import { recordSignInRequest } from "@/lib/rate-limit";
 import { newCode } from "@/lib/otp";
 import { CODE_MINUTES } from "@/lib/otp-rules";
+import { PIN_RESET_MINUTES } from "@/lib/amount-lock-rules";
+import { eq } from "drizzle-orm";
 
 export class TooManySignInEmails extends Error {}
 
@@ -54,6 +56,14 @@ export const { handlers, auth, signIn, signOut } = NextAuth(async () => {
   events: {
     async createUser({ user }) {
       if (user.id) await getDb().insert(schema.profiles).values({ userId: user.id }).onConflictDoNothing();
+    },
+    async signIn({ user }) {
+      // Signing in with an email code proves it's you, so a forgotten "hide amounts" PIN can be turned off for a short while.
+      if (!user.id) return;
+      await getDb()
+        .update(schema.profiles)
+        .set({ pinResetUntil: new Date(Date.now() + PIN_RESET_MINUTES * 60_000) })
+        .where(eq(schema.profiles.userId, user.id));
     },
   },
 };

@@ -29,6 +29,13 @@
       "when": 1797672150251,
       "tag": "0003_keep_past_months",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797672559988,
+      "tag": "0004_hide_amounts",
+      "breakpoints": true
     }
   ]
 }
