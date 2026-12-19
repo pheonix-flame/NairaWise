@@ -37,8 +37,9 @@ A free personal money planner for people paid in naira. Tell it your salary, loa
 - Extra pay (bonus, medical allowance, leave allowance, other): the app suggests how to use it. First cover any shortfall, then top up rent if you are behind, then split the rest 50% savings and 50% to enjoy (dates, outings, treats).
 - Spending log: note what you spent, and the app shows what is left this month.
 - Needs attention: loans due, people to ask for money, borrowed money due, savings not moved yet, open savings checks.
-- **Plan ahead** (this month and future months): looks at the next 12 months and tells you how much is *safe to spend* now, so spending this month doesn't leave you broke next month. If a later month is short, it says how much to keep back, and if last month went over, that's taken into account too.
-- **Need more money?** When even keeping money back isn't enough, the app says so plainly and suggests side gigs people in Nigeria do today (tutoring, freelancing, small chops, POS, reselling and more). Each one has a ready prompt you can copy into Claude, or open straight in Claude, to get a step-by-step plan. The prompt only has the amount and month, never your name or salary.
+- **Plan ahead** (this month and future months): looks at the next 12 months. If a later month will be short, it tells you how much to **move to your plan-ahead pot** (its own pot, like rent money) from this month. That amount is taken off your free money *and* the savings suggestion, so the two always add up. Tap *I've moved it*, and in the short month the app tells you to take it back out of the pot. Last month's overspending is taken into account too.
+- **Take it from savings**: when a month is short (for example after adding an urgent plan) and the pot isn't enough, the app tells you exactly how much to take from your savings, with a button to record it.
+- **Need more money?** When even the pot and your savings can't cover it, the app says so plainly and suggests online side hustles: YouTube, TikTok and Instagram content, UGC videos for brands, video editing, digital products, social media management, writing, design, affiliate marketing and AI/no-code work for businesses. Each one has a ready prompt you can copy into Claude, or open straight in Claude, to get a step-by-step plan. The prompt only has the amount and month, never your name or salary.
 - The next 12 months at a glance, with a link to **History** for months that have passed.
 
 **History**
@@ -53,7 +54,7 @@ A free personal money planner for people paid in naira. Tell it your salary, loa
 - **Quick-loan advisor**: enter the amount, monthly interest, months and the quoted monthly payment. It says **Looks manageable / Think twice / Not a good idea**, shows the total interest and yearly rate, and what each month's free money would look like with the loan.
 
 **Savings**
-- Savings balance and rent balance, Put in / Taken out, history, and a balance-over-time chart.
+- Savings balance, rent balance and plan-ahead pot, Put in / Taken out, history, and a balance-over-time chart.
 - *I've moved it*: check a bank screenshot on your device. The app reads the amount and balance and confirms it matches.
 - *Take out*: you can't take out more than you have, and the withdrawal is checked against your bank screenshot.
 - Random savings checks (about once a month): show your balance with a screenshot or a statement PDF.
@@ -300,7 +301,8 @@ For a month:
 - **Spare** = base − food, light and other utilities − rent set-aside − money lent this month − plans.
 - **Suggested savings** = the smaller of *save % of base* and *half of spare*, rounded **down** to ₦1,000 (never below ₦0).
 - **Free to spend** = spare − savings you accepted. Spending you log is taken from this to show what's left.
-- **Safe to spend** (plan ahead): going back from the 12th month, each short month adds to what earlier months must keep, and a month with money to spare pays some of it off. *Keep* is what's still needed for next month onwards, plus any overspend from last month. Safe to spend = free to spend − keep (never below ₦0). If keep is more than this month's free money, the gap is money you need to earn.
+- **Plan-ahead pot**: going back from the 12th month, each short month adds to what earlier months must keep, and a month with money to spare pays some of it off. *Move* = what's still needed − what's already in the pot, but no more than this month's free money. It comes off spare money **before** the savings suggestion, so: spare = base − food, light and other utilities − rent set-aside − **plan-ahead pot** − money lent − plans. Money you take out of the pot (or savings) in a short month counts as money in.
+- **Covering a short month**: plan-ahead pot first, then savings, and anything left is money you need to earn. Safe to spend = free to spend − last month's overspend (never below ₦0).
 - Fixed costs and salary are dated: each change applies from the month you make it, so past months keep their old amounts.
 
 **Worked example (December 2026, checked by a test):** salary ₦534,000 + medical allowance ₦801,000; four small loans cleared in December (₦146,118.80, ₦160,852.78, ₦134,060.54, ₦92,117.45) + big loan ₦105,827.36; work ₦100,000; food ₦90,000; plans ₦220,000; save 30%.
