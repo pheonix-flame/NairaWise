@@ -6,6 +6,7 @@ import { IconChevronRight, IconDeviceMobile, IconHistory, IconLogout, IconMailCo
 import { updateEmailSettings } from "@/lib/actions/install";
 import { EmailSettingsForm } from "@/components/install/EmailSettingsForm";
 import { AppCard, forgetThisDevice } from "./AppCard";
+import { DangerCard } from "./DangerCard";
 import { PrivacyCard } from "./PrivacyCard";
 import {
   deleteExtraIncome,
@@ -265,6 +266,8 @@ export function SetupClient({ profile, email, currentMonth, fixed, plans, extra,
             )}
           </section>
         )}
+
+        <DangerCard onCleared={() => window.location.reload()} />
 
         <form
           action={async () => {
