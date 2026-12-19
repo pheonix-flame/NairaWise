@@ -5,6 +5,8 @@ import { getDb, schema } from "@/lib/db";
 import { sendEmail } from "@/lib/mail";
 import { getSettings } from "@/lib/settings";
 import { recordSignInRequest } from "@/lib/rate-limit";
+import { newCode } from "@/lib/otp";
+import { CODE_MINUTES } from "@/lib/otp-rules";
 
 export class TooManySignInEmails extends Error {}
 
@@ -20,24 +22,25 @@ export const { handlers, auth, signIn, signOut } = NextAuth(async () => {
   }),
   session: { strategy: "database", maxAge: 60 * 60 * 24 * 30 },
   trustHost: true,
-  pages: { signIn: "/login", verifyRequest: "/login?sent=1", error: "/login" },
+  pages: { signIn: "/login", verifyRequest: "/login", error: "/login" },
   providers: [
     Nodemailer({
       server: settings.smtp
         ? { host: settings.smtp.host, port: settings.smtp.port, secure: settings.smtp.port === 465, auth: { user: settings.smtp.user, pass: settings.smtp.pass } }
         : { host: "localhost", port: 465 },
       from: settings.smtp?.from,
-      maxAge: 60 * 60,
-      async sendVerificationRequest({ identifier, url }) {
+      maxAge: CODE_MINUTES * 60,
+      // A short code you type into the app, instead of a link that opens in your email app.
+      generateVerificationToken: newCode,
+      async sendVerificationRequest({ identifier, token }) {
         const ok = await recordSignInRequest(identifier.toLowerCase());
         if (!ok) throw new TooManySignInEmails("Too many sign-in emails");
         await sendEmail(identifier, {
-          subject: "Your NairaWise sign-in link",
-          heading: "Sign in to NairaWise",
-          lines: ["Tap the button to sign in. The link works once and expires in 1 hour."],
-          buttonText: "Sign in",
-          url,
-          footer: "If you didn't ask for this, you can ignore this email.",
+          subject: `${token} is your NairaWise sign-in code`,
+          heading: "Your sign-in code",
+          lines: [`Type this code in NairaWise to sign in. It works once, for ${CODE_MINUTES} minutes.`],
+          code: token,
+          footer: "Never share this code. If you didn't ask for it, you can ignore this email.",
         });
       },
     }),

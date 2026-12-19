@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
-import { IconBell, IconCalendarDue, IconCash, IconPigMoney, IconUsers, IconMailCheck } from "@tabler/icons-react";
+import Image from "next/image";
+import { IconBell, IconCalendarDue, IconCash, IconPigMoney, IconUsers } from "@tabler/icons-react";
 import { auth } from "@/auth";
 import { getSettings } from "@/lib/settings";
 import { LoginForm } from "./LoginForm";
@@ -16,42 +17,39 @@ const reminders = [
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ sent?: string; error?: string }>;
+  searchParams: Promise<{ error?: string }>;
 }) {
   if (!(await getSettings()).configured) redirect("/install");
   const session = await auth();
   if (session?.user) redirect("/");
-  const { sent, error } = await searchParams;
+  const { error } = await searchParams;
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-5 px-4 py-10">
-      <div className="hero">
-        <p className="text-sm font-semibold text-hero-muted">Free money planner</p>
-        <h1 className="mt-1 text-3xl font-extrabold">NairaWise</h1>
-        <p className="mt-2 text-hero-muted">
+      <div className="flex flex-col items-center gap-3 text-center">
+        <h1 className="sr-only">NairaWise</h1>
+        <Image
+          src="/icons/logo.png"
+          alt="NairaWise: smart spending and budgeting"
+          width={480}
+          height={465}
+          priority
+          className="w-44 rounded-hero shadow-sm"
+        />
+        <p className="text-muted">
           Debts paid first, home costs covered, savings suggested, and money owed followed up.
         </p>
       </div>
 
       <div className="card">
-        {sent ? (
-          <div className="flex flex-col items-center gap-2 py-4 text-center">
-            <IconMailCheck size={40} stroke={1.5} className="text-green" />
-            <h2 className="text-lg font-bold">Check your email</h2>
-            <p className="text-muted">We sent you a sign-in link. It works once and expires in 1 hour.</p>
-          </div>
-        ) : (
-          <>
-            {error && (
-              <p className="mb-3 rounded-ctl bg-red-soft p-3 text-sm font-semibold text-red">
-                {error === "Verification"
-                  ? "That link has expired or was already used. Ask for a new one."
-                  : "Sign-in didn't work. Try again."}
-              </p>
-            )}
-            <LoginForm />
-          </>
+        {error && (
+          <p className="mb-3 rounded-ctl bg-red-soft p-3 text-sm font-semibold text-red">
+            {error === "Verification"
+              ? "That code has expired or was already used. Ask for a new one."
+              : "Sign-in didn't work. Try again."}
+          </p>
         )}
+        <LoginForm />
       </div>
 
       <div className="card">
@@ -66,7 +64,7 @@ export default async function LoginPage({
             </li>
           ))}
         </ul>
-        <p className="mt-3 text-xs text-muted">At most one email a day. Turn them off any time in Setup.</p>
+        <p className="mt-3 text-xs text-muted">By email or phone notification, at most once a day. Turn them off any time in Setup.</p>
       </div>
     </main>
   );

@@ -42,7 +42,7 @@ async function testEmail(to: string, smtp: SmtpSettings, url: string) {
       {
         subject: "NairaWise email is working",
         heading: "Email is set up",
-        lines: ["NairaWise can now send your sign-in links and daily reminders from this address."],
+        lines: ["NairaWise can now send your sign-in codes and daily reminders from this address."],
         buttonText: "Open NairaWise",
         url,
         footer: "You got this because you set up NairaWise.",
