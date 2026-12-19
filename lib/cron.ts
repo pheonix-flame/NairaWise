@@ -1,5 +1,5 @@
 import "server-only";
-import { and, eq, gte } from "drizzle-orm";
+import { and, count, eq, gte } from "drizzle-orm";
 import { getDb, schema } from "@/lib/db";
 import { loadAll } from "@/lib/data";
 import { buildDigest } from "@/lib/digest";
@@ -8,6 +8,8 @@ import { sendEmail } from "@/lib/mail";
 import { addDays, todayIn } from "@/lib/months";
 import { savingsBalance } from "@/lib/plan";
 import { getSettings } from "@/lib/settings";
+import { sendPush } from "@/lib/push";
+import { pushFromDigest } from "@/lib/push-rules";
 
 const s = schema;
 const DAILY_EMAIL_CAP = 450;
@@ -24,7 +26,7 @@ async function appUrl(path = "/") {
 export async function runDaily(now: Date) {
   const db = getDb();
   const users = await db.select({ id: s.users.id, email: s.users.email }).from(s.users);
-  const stats = { users: users.length, emailsSent: 0, checksOpened: 0, remindersMarked: 0, errors: 0 };
+  const stats = { users: users.length, emailsSent: 0, pushesSent: 0, checksOpened: 0, remindersMarked: 0, errors: 0 };
 
   for (const user of users) {
     try {
@@ -50,7 +52,13 @@ export async function runDaily(now: Date) {
         stats.remindersMarked++;
       }
 
-      if (!profile.emailReminders || !user.email || stats.emailsSent >= DAILY_EMAIL_CAP) continue;
+      const wantEmail = Boolean(profile.emailReminders && user.email && stats.emailsSent < DAILY_EMAIL_CAP);
+      const [{ devices }] = await db
+        .select({ devices: count() })
+        .from(s.pushSubscriptions)
+        .where(eq(s.pushSubscriptions.userId, user.id));
+      const wantPush = devices > 0;
+      if (!wantEmail && !wantPush) continue;
 
       const logs = await db
         .select()
@@ -84,20 +92,41 @@ export async function runDaily(now: Date) {
         .returning({ id: s.emailLog.id });
       if (!claimed.length) continue;
 
-      const checkId = checkOpened?.id ?? checkReminder?.id;
-      try {
-        await sendEmail(user.email, {
-          subject: lines.length === 1 ? `NairaWise: ${lines[0].text}` : `NairaWise: ${lines.length} things for today`,
-          heading: "Your money today",
-          lines: lines.map((l) => l.text),
-          buttonText: checkId ? "Do the savings check" : "Open NairaWise",
-          url: await appUrl(checkId ? `/savings/check/${checkId}` : "/"),
-        });
-      } catch (e) {
-        await db.delete(s.emailLog).where(eq(s.emailLog.id, claimed[0].id));
-        throw e;
+      const checkId = checkOpened?.id ?? checkReminder?.id ?? null;
+      let delivered = false;
+      let emailError: unknown = null;
+      if (wantEmail && user.email) {
+        try {
+          await sendEmail(user.email, {
+            subject: lines.length === 1 ? `NairaWise: ${lines[0].text}` : `NairaWise: ${lines.length} things for today`,
+            heading: "Your money today",
+            lines: lines.map((l) => l.text),
+            buttonText: checkId ? "Do the savings check" : "Open NairaWise",
+            url: await appUrl(checkId ? `/savings/check/${checkId}` : "/"),
+          });
+          stats.emailsSent++;
+          delivered = true;
+        } catch (e) {
+          emailError = e;
+        }
       }
-      stats.emailsSent++;
+      const message = wantPush ? pushFromDigest(lines, checkId) : null;
+      if (message) {
+        try {
+          if ((await sendPush(user.id, message)) > 0) {
+            stats.pushesSent++;
+            delivered = true;
+          }
+        } catch {
+          // Email (if on) still counts; push failures don't stop the run.
+        }
+      }
+      if (!delivered) {
+        // Nothing went out, so let tomorrow's run (or a manual re-run) try again.
+        await db.delete(s.emailLog).where(eq(s.emailLog.id, claimed[0].id));
+        if (emailError) throw emailError;
+        continue;
+      }
       await db
         .insert(s.emailLog)
         .values(lines.map((l) => ({ userId: user.id, kind: l.kind, refId: l.ref, sentOn: today })))
