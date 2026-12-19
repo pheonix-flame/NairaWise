@@ -42,6 +42,15 @@ export interface FixedCostRow {
   name: string;
   amountKobo: number;
   kind: FixedKind;
+  /** First month it applies; empty = since the start. */
+  fromMonth?: Month | null;
+  /** Last month it applies; empty = still going. */
+  toMonth?: Month | null;
+}
+
+export interface SalaryChange {
+  fromMonth: Month;
+  salaryKobo: number;
 }
 
 export interface MonthAmountRow {
@@ -87,6 +96,8 @@ export interface RentSettings {
 
 export interface PlanInput {
   salaryKobo: number;
+  /** Earlier salaries, so a pay change doesn't rewrite past months. */
+  salaryHistory?: SalaryChange[];
   saveRatePct: number;
   openingSavingsKobo: number;
   rent: RentSettings;
@@ -123,6 +134,18 @@ export function emptyInput(partial: Partial<PlanInput> = {}): PlanInput {
 }
 
 const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
+
+export function fixedActive(f: FixedCostRow, m: Month): boolean {
+  return (!f.fromMonth || f.fromMonth <= m) && (!f.toMonth || m <= f.toMonth);
+}
+
+/** The salary that applied in a month: the latest change on or before it, else today's salary. */
+export function salaryFor(input: PlanInput, m: Month): number {
+  const history = input.salaryHistory ?? [];
+  let best: SalaryChange | null = null;
+  for (const h of history) if (h.fromMonth <= m && (!best || h.fromMonth > best.fromMonth)) best = h;
+  return best ? best.salaryKobo : input.salaryKobo;
+}
 
 export function loanAmountForMonth(loan: LoanRow, m: Month): number {
   if (loan.cleared && loan.clearedMonth === m) return loan.payoffKobo ?? 0;
@@ -238,7 +261,7 @@ export function computeMonth(input: PlanInput, m: Month, currentMonth: Month): M
   const withdrawals = sum(
     input.withdrawals.filter((w) => w.addToMonthIncome && monthOf(w.takenOn) === m).map((w) => w.amountKobo),
   );
-  const salary = input.salaryKobo;
+  const salary = salaryFor(input, m);
   const incomeTotal = salary + extra + received + withdrawals;
 
   const loanItems = input.loans
@@ -249,7 +272,8 @@ export function computeMonth(input: PlanInput, m: Month, currentMonth: Month): M
     .map((b) => ({ id: b.id, name: b.name, amountKobo: b.amountKobo }));
   const debts = sum(loanItems.map((l) => l.amountKobo)) + sum(borrowedItems.map((b) => b.amountKobo));
 
-  const byKind = (k: FixedKind) => sum(input.fixedCosts.filter((f) => f.kind === k).map((f) => f.amountKobo));
+  const byKind = (k: FixedKind) =>
+    sum(input.fixedCosts.filter((f) => f.kind === k && fixedActive(f, m)).map((f) => f.amountKobo));
   const work = byKind("work");
   const food = byKind("food");
   const light = byKind("light");
@@ -274,7 +298,7 @@ export function computeMonth(input: PlanInput, m: Month, currentMonth: Month): M
 
   let status: Status = "covered";
   if (free < 0) status = "short";
-  else if (free < input.salaryKobo * 0.05) status = "tight";
+  else if (free < salary * 0.05) status = "tight";
 
   return {
     month: m,

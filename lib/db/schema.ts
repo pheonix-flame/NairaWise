@@ -157,6 +157,10 @@ export const fixedCosts = pgTable(
     name: text("name").notNull(),
     amountKobo: kobo("amount_kobo").notNull(),
     kind: text("kind", { enum: ["work", "food", "light", "utilities"] }).notNull(),
+    /** First month this amount applies (YYYY-MM). Empty means "since the start". */
+    fromMonth: text("from_month"),
+    /** Last month this amount applies. Empty means "still going". */
+    toMonth: text("to_month"),
   },
   (t) => [index("fixed_costs_user").on(t.userId)],
 );
@@ -311,4 +315,16 @@ export const pushSubscriptions = pgTable(
     createdAt: tstz("created_at").notNull().defaultNow(),
   },
   (t) => [uniqueIndex("push_subscriptions_endpoint").on(t.endpoint), index("push_subscriptions_user").on(t.userId)],
+);
+
+/** Salary from a month onwards, so a pay change doesn't rewrite months that have passed. */
+export const salaryHistory = pgTable(
+  "salary_history",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: owner(),
+    fromMonth: text("from_month").notNull(),
+    salaryKobo: kobo("salary_kobo").notNull(),
+  },
+  (t) => [uniqueIndex("salary_history_month").on(t.userId, t.fromMonth)],
 );

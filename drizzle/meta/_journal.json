@@ -22,6 +22,13 @@
       "when": 1797669537740,
       "tag": "0002_sign_in_codes_and_push",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797672150251,
+      "tag": "0003_keep_past_months",
+      "breakpoints": true
     }
   ]
 }
