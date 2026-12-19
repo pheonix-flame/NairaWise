@@ -12,6 +12,8 @@ export default async function SavingsPage({ searchParams }: { searchParams: Prom
   const { input, today } = d;
   const balance = potBalance(input, "savings");
   const rentBal = potBalance(input, "rent");
+  const aheadBal = potBalance(input, "ahead");
+  const hasAhead = d.deposits.some((x) => x.pot === "ahead") || d.withdrawals.some((w) => w.pot === "ahead");
   const savingsDeps = d.deposits.filter((x) => x.pot === "savings");
   const putIn = input.openingSavingsKobo + savingsDeps.filter((x) => x.status === "moved").reduce((a, x) => a + x.amountKobo, 0);
   const takenOut = d.withdrawals.filter((w) => w.pot === "savings").reduce((a, w) => a + w.amountKobo, 0);
@@ -22,7 +24,15 @@ export default async function SavingsPage({ searchParams }: { searchParams: Prom
       id: x.id,
       pot: x.pot,
       date: x.movedOn ?? `${x.month}-01`,
-      title: x.note || (x.pot === "rent" ? `Rent money for ${monthLabel(x.month)}` : x.isAdhoc ? "Added money" : `Saved for ${monthLabel(x.month)}`),
+      title:
+        x.note ||
+        (x.pot === "rent"
+          ? `Rent money for ${monthLabel(x.month)}`
+          : x.pot === "ahead"
+            ? `Kept from ${monthLabel(x.month)} for later`
+            : x.isAdhoc
+              ? "Added money"
+              : `Saved for ${monthLabel(x.month)}`),
       note: x.note ?? "",
       amountKobo: x.amountKobo,
       status: x.status,
@@ -77,6 +87,7 @@ export default async function SavingsPage({ searchParams }: { searchParams: Prom
         history={history}
         openCheck={openCheck ? { id: openCheck.id, status: openCheck.status, dueBy: todayIn(d.profile.timezone, openCheck.dueBy) } : null}
         rent={input.rent.mode === "none" ? null : { balanceKobo: rentBal, amountKobo: input.rent.amountKobo, mode: input.rent.mode, nextDue: input.rent.nextDue }}
+        ahead={hasAhead ? { balanceKobo: aheadBal } : null}
         startTakeOut={takeOut === "1"}
         chart={<BalanceChart points={savingsHistory(input, d.currentMonth)} />}
       />

@@ -16,9 +16,10 @@ const s = schema;
 const done = () => revalidatePath("/", "layout");
 const depMine = (id: string, userId: string) => and(eq(s.savingsDeposits.id, id), eq(s.savingsDeposits.userId, userId));
 const wdMine = (id: string, userId: string) => and(eq(s.savingsWithdrawals.id, id), eq(s.savingsWithdrawals.userId, userId));
-const POTS = ["savings", "rent"] as const;
+const POTS = ["savings", "rent", "ahead"] as const;
+const POT_NAME = { savings: "savings", rent: "your rent money", ahead: "your plan-ahead pot" } as const;
 
-async function monthlyRow(userId: string, pot: "savings" | "rent", m: string) {
+async function monthlyRow(userId: string, pot: (typeof POTS)[number], m: string) {
   const rows = await getDb()
     .select()
     .from(s.savingsDeposits)
@@ -170,11 +171,11 @@ export async function takeOut(raw: Raw) {
     const d = await loadAll(userId);
     const balance = potBalance(d.input, pot);
     if (amountKobo > balance) {
-      throw new InvalidInput(`You only have ${naira(balance)} in ${pot === "rent" ? "your rent money" : "savings"}`);
+      throw new InvalidInput(`You only have ${naira(balance)} in ${POT_NAME[pot]}`);
     }
     const [row] = await getDb()
       .insert(s.savingsWithdrawals)
-      .values({ userId, pot, amountKobo, takenOn, reason, addToMonthIncome: pot === "savings" && bool(raw, "addToIncome") })
+      .values({ userId, pot, amountKobo, takenOn, reason, addToMonthIncome: pot !== "rent" && bool(raw, "addToIncome") })
       .returning({ id: s.savingsWithdrawals.id });
     done();
     return row.id;

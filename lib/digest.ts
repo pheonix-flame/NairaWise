@@ -16,7 +16,7 @@ export interface DigestInput {
   payDayFrom: number;
   payDayTo: number;
   salaryReceivedThisMonth: boolean;
-  accepted: { id: string; month: string; amountKobo: number; pot: "savings" | "rent"; acceptedOn: Day }[];
+  accepted: { id: string; month: string; amountKobo: number; pot: "savings" | "rent" | "ahead"; acceptedOn: Day }[];
   checkOpened: { id: string } | null;
   checkReminder: { id: string } | null;
   lastSent: (kind: string, ref: string) => Day | null;
@@ -68,7 +68,7 @@ export function buildDigest(d: DigestInput): DigestLine[] {
   for (const a of d.accepted) {
     const age = daysBetween(a.acceptedOn, today);
     if (age < 5 || (age - 5) % 3 !== 0) continue;
-    const what = a.pot === "rent" ? "rent money" : "";
+    const what = a.pot === "rent" ? "rent money" : a.pot === "ahead" ? "for your plan-ahead pot" : "";
     add("unmoved", a.id, `You accepted ${naira(a.amountKobo)}${what ? ` ${what}` : ""} but haven't marked it moved`);
   }
 

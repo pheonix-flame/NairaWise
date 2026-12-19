@@ -81,14 +81,14 @@ export default async function HistoryPage() {
               .filter((x) => x.month === m)
               .map((x) => ({
                 id: x.id,
-                label: x.pot === "rent" ? "Rent money" : "Savings",
+                label: x.pot === "rent" ? "Rent money" : x.pot === "ahead" ? "Plan-ahead pot" : "Savings",
                 sub: x.status === "moved" ? `Moved${x.movedOn ? ` ${dayLabel(x.movedOn)}` : ""}${x.verified === "passed" ? " · verified" : ""}` : "Accepted, not moved",
                 amountKobo: x.amountKobo,
                 sign: "−",
               }));
             const takenOut: Line[] = d.withdrawals
               .filter((x) => monthOf(x.takenOn) === m)
-              .map((x) => ({ id: x.id, label: x.reason, sub: `From ${x.pot === "rent" ? "rent money" : "savings"} · ${dayLabel(x.takenOn)}`, amountKobo: x.amountKobo, sign: "+" }));
+              .map((x) => ({ id: x.id, label: x.reason, sub: `From ${x.pot === "rent" ? "rent money" : x.pot === "ahead" ? "plan-ahead pot" : "savings"} · ${dayLabel(x.takenOn)}`, amountKobo: x.amountKobo, sign: "+" }));
             const lent: Line[] = p.lentItems.map((x) => ({ id: x.id, label: `Lent to ${x.name}`, amountKobo: x.amountKobo, sign: "−" }));
 
             return (

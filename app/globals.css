@@ -30,6 +30,8 @@
   --seg-savings: var(--green);
   --seg-rent: var(--accent);
   --seg-lent: var(--amber);
+  /* Plan-ahead pot is money for later plans, so it shares the plans colour. */
+  --seg-ahead: var(--seg-plans);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -79,6 +81,7 @@
   --color-seg-savings: var(--seg-savings);
   --color-seg-rent: var(--seg-rent);
   --color-seg-lent: var(--seg-lent);
+  --color-seg-ahead: var(--seg-ahead);
 
   --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
 

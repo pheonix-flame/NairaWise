@@ -28,6 +28,7 @@ export const SEGMENT_COLOR = {
   light: "var(--seg-light)",
   utilities: "var(--seg-utilities)",
   rent: "var(--seg-rent)",
+  ahead: "var(--seg-ahead)",
   lent: "var(--seg-lent)",
   plans: "var(--seg-plans)",
   savings: "var(--seg-savings)",

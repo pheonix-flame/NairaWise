@@ -201,7 +201,7 @@ export const savingsDeposits = pgTable(
   {
     id: uuid("id").primaryKey().defaultRandom(),
     userId: owner(),
-    pot: text("pot", { enum: ["savings", "rent"] }).notNull().default("savings"),
+    pot: text("pot", { enum: ["savings", "rent", "ahead"] }).notNull().default("savings"),
     month: text("month").notNull(),
     amountKobo: kobo("amount_kobo").notNull(),
     status: text("status", { enum: ["accepted", "moved"] }).notNull().default("accepted"),
@@ -226,7 +226,7 @@ export const savingsWithdrawals = pgTable(
   {
     id: uuid("id").primaryKey().defaultRandom(),
     userId: owner(),
-    pot: text("pot", { enum: ["savings", "rent"] }).notNull().default("savings"),
+    pot: text("pot", { enum: ["savings", "rent", "ahead"] }).notNull().default("savings"),
     amountKobo: kobo("amount_kobo").notNull(),
     takenOn: day("taken_on").notNull(),
     reason: text("reason").notNull(),

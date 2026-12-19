@@ -6,13 +6,13 @@ import { MonthPicker } from "@/components/home/MonthPicker";
 import { SavingsCard, RentCard, SalaryCard, ExtraPayCard, SpendingCard } from "@/components/home/HomeCards";
 import { Attention } from "@/components/home/Attention";
 import { PlanAheadCard } from "@/components/home/PlanAhead";
-import { planAhead } from "@/lib/ahead";
+import { adviseMonth } from "@/lib/ahead";
 import { loadAll } from "@/lib/data";
 import { adviseExtraPay } from "@/lib/advice";
 import { attentionItems } from "@/lib/attention";
 import { SEGMENT_COLOR, FIXED_KIND_LABEL } from "@/lib/labels";
 import { naira } from "@/lib/money";
-import { addMonths, isMonth, monthLabel, shortMonth } from "@/lib/months";
+import { isMonth, monthLabel, shortMonth } from "@/lib/months";
 import { payWindow, salaryState, shouldAskIfPaid } from "@/lib/payday";
 import { computeMonth, potBalance, projection, rentBehind, rentDueMonth, segments } from "@/lib/plan";
 import { requireUserId } from "@/lib/session";
@@ -20,20 +20,19 @@ import { requireUserId } from "@/lib/session";
 export default async function HomePage({ searchParams }: { searchParams: Promise<{ m?: string }> }) {
   const d = await loadAll(await requireUserId());
   const { m: mParam } = await searchParams;
-  const { input, currentMonth, today, profile } = d;
+  const { currentMonth, today, profile } = d;
   const m = isMonth(mParam) ? mParam : currentMonth;
   const isCurrent = m === currentMonth;
 
-  const plan = computeMonth(input, m, currentMonth);
+  // Plan ahead (this month and later): money kept in the plan-ahead pot is taken off
+  // free money and the savings suggestion, so they add up.
+  const view = adviseMonth(d.input, m, currentMonth);
+  const { input, plan, advice: ahead } = view;
   const thisPlan = isCurrent ? plan : computeMonth(input, currentMonth, currentMonth);
   const months = projection(input, currentMonth, currentMonth, 12);
   const segs = segments(plan);
-  // Looking ahead only makes sense for this month and later ones.
-  const ahead =
-    m >= currentMonth
-      ? planAhead(projection(input, m, currentMonth, 12), isCurrent ? computeMonth(input, addMonths(currentMonth, -1), currentMonth) : null)
-      : null;
   const limited = ahead && ahead.safeKobo < Math.max(0, plan.free);
+  const aheadRow = d.deposits.find((x) => x.pot === "ahead" && !x.isAdhoc && x.month === m) ?? null;
 
   const win = payWindow(currentMonth, profile.payDayFrom, profile.payDayTo);
   const salaryReceived = d.salary.some((r) => r.month === currentMonth);
@@ -72,6 +71,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
     { key: "light", label: FIXED_KIND_LABEL.light, amount: plan.light, color: SEGMENT_COLOR.light, sign: "-" },
     { key: "utilities", label: FIXED_KIND_LABEL.utilities, amount: plan.utilities, color: SEGMENT_COLOR.utilities, sign: "-" },
     { key: "rent", label: "Rent set aside", amount: plan.rent, color: SEGMENT_COLOR.rent, sign: "-" },
+    { key: "ahead", label: "Plan-ahead pot", amount: plan.ahead, color: SEGMENT_COLOR.ahead, sign: "-" },
     { key: "lent", label: "Lent to friends", amount: plan.lent, color: SEGMENT_COLOR.lent, sign: "-" },
     { key: "plans", label: "Plans", amount: plan.plans, color: SEGMENT_COLOR.plans, sign: "-" },
     { key: "savings", label: "Saving", amount: plan.saving, color: SEGMENT_COLOR.savings, sign: "-" },
@@ -121,7 +121,14 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
 
       <div className="grid grid-cols-1 gap-4 wide:grid-cols-2 wide:items-start">
         <div className="space-y-4">
-          {ahead && <PlanAheadCard advice={ahead} isCurrent={isCurrent} />}
+          {ahead && (
+            <PlanAheadCard
+              advice={ahead}
+              isCurrent={isCurrent}
+              today={today}
+              row={aheadRow && { id: aheadRow.id, amountKobo: aheadRow.amountKobo, status: aheadRow.status }}
+            />
+          )}
 
           <SavingsCard
             month={m}
@@ -179,7 +186,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
                 Money in = salary {naira(plan.income.salary)}
                 {plan.income.extra > 0 && ` + extra ${naira(plan.income.extra)}`}
                 {plan.income.received > 0 && ` + paid back ${naira(plan.income.received)}`}
-                {plan.income.withdrawals > 0 && ` + from savings ${naira(plan.income.withdrawals)}`}
+                {plan.income.withdrawals > 0 && ` + from savings or your plan-ahead pot ${naira(plan.income.withdrawals)}`}
               </p>
             )}
           </section>

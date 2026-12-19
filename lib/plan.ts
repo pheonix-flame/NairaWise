@@ -2,7 +2,8 @@ import { floorToThousand } from "./money";
 import { addMonths, monthOf, monthsBetween, type Day, type Month } from "./months";
 
 export type FixedKind = "work" | "food" | "light" | "utilities";
-export type Pot = "savings" | "rent";
+/** savings, rent money, and the plan-ahead pot (money kept for a later short month). */
+export type Pot = "savings" | "rent" | "ahead";
 export type RentMode = "none" | "yearly" | "monthly";
 
 export interface LoanRow {
@@ -110,6 +111,8 @@ export interface PlanInput {
   deposits: DepositRow[];
   withdrawals: WithdrawalRow[];
   spending: SpendRow[];
+  /** Money the app suggests keeping in the plan-ahead pot, by month, when it isn't moved yet. */
+  aheadPlan?: Partial<Record<Month, number>>;
 }
 
 export const emptyRent: RentSettings = { mode: "none", amountKobo: 0, nextDue: null, openingKobo: 0 };
@@ -168,7 +171,7 @@ export function suggestSavings(baseKobo: number, spareKobo: number, saveRatePct:
 }
 
 export function potBalance(input: PlanInput, pot: Pot, upTo?: Month): number {
-  const opening = pot === "savings" ? input.openingSavingsKobo : input.rent.openingKobo;
+  const opening = pot === "savings" ? input.openingSavingsKobo : pot === "rent" ? input.rent.openingKobo : 0;
   const ins = input.deposits.filter(
     (d) => d.pot === pot && d.status === "moved" && (upTo === undefined || d.month <= upTo),
   );
@@ -237,6 +240,8 @@ export interface MonthPlan {
   utilities: number;
   home: number;
   rent: number;
+  /** Kept in the plan-ahead pot for a later month. */
+  ahead: number;
   lent: number;
   lentItems: LineItem[];
   plans: number;
@@ -287,8 +292,11 @@ export function computeMonth(input: PlanInput, m: Month, currentMonth: Month): M
   const lent = sum(lentItems.map((o) => o.amountKobo));
   const plans = sum(input.plans.filter((p) => p.month === m).map((p) => p.amountKobo));
 
+  const aheadMoved = sum(input.deposits.filter((d) => d.pot === "ahead" && d.month === m).map((d) => d.amountKobo));
+  const ahead = aheadMoved + (input.aheadPlan?.[m] ?? 0);
+
   const base = incomeTotal - debts - work;
-  const spare = base - home - rent - lent - plans;
+  const spare = base - home - rent - ahead - lent - plans;
   const suggested = suggestSavings(base, spare, input.saveRatePct);
 
   const savingRows = input.deposits.filter((d) => d.pot === "savings" && d.month === m);
@@ -310,6 +318,7 @@ export function computeMonth(input: PlanInput, m: Month, currentMonth: Month): M
     utilities,
     home,
     rent,
+    ahead,
     lent,
     lentItems,
     plans,
@@ -321,7 +330,7 @@ export function computeMonth(input: PlanInput, m: Month, currentMonth: Month): M
     free,
     spent,
     left: free - spent,
-    moneyOut: debts + work + home + rent + lent + plans + saving,
+    moneyOut: debts + work + home + rent + ahead + lent + plans + saving,
     status,
   };
 }
@@ -349,7 +358,7 @@ export function savingsHistory(input: PlanInput, currentMonth: Month, count = 12
 }
 
 export interface Segment {
-  key: "debts" | "work" | "food" | "light" | "utilities" | "rent" | "lent" | "plans" | "savings";
+  key: "debts" | "work" | "food" | "light" | "utilities" | "rent" | "ahead" | "lent" | "plans" | "savings";
   label: string;
   amountKobo: number;
 }
@@ -362,6 +371,7 @@ export function segments(p: MonthPlan): Segment[] {
     { key: "light", label: "Light bill", amountKobo: p.light },
     { key: "utilities", label: "Other utilities", amountKobo: p.utilities },
     { key: "rent", label: "Rent", amountKobo: p.rent },
+    { key: "ahead", label: "Plan-ahead pot", amountKobo: p.ahead },
     { key: "lent", label: "Lent out", amountKobo: p.lent },
     { key: "plans", label: "Plans", amountKobo: p.plans },
     { key: "savings", label: "Saving", amountKobo: p.saving },
