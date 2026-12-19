@@ -4,6 +4,7 @@ import { useEffect, useState, useTransition } from "react";
 import { IconDeviceMobile, IconLogout, IconMailCog } from "@tabler/icons-react";
 import { updateEmailSettings } from "@/lib/actions/install";
 import { EmailSettingsForm } from "@/components/install/EmailSettingsForm";
+import { AppCard, forgetThisDevice } from "./AppCard";
 import {
   deleteExtraIncome,
   deleteFixedCost,
@@ -143,6 +144,8 @@ export function SetupClient({ profile, email, currentMonth, fixed, plans, extra,
             />
           </label>
         </section>
+
+        <AppCard />
       </div>
 
       <div className="space-y-4">
@@ -226,7 +229,7 @@ export function SetupClient({ profile, email, currentMonth, fixed, plans, extra,
             ) : (
               <>
                 <p className="mb-3 text-sm text-muted">
-                  Sends everyone&apos;s sign-in links and reminders. Now: {mail.user || "not set"}. We send you a test email before saving.
+                  Sends everyone&apos;s sign-in codes and reminders. Now: {mail.user || "not set"}. We send you a test email before saving.
                 </p>
                 <EmailSettingsForm
                   smtpFromEnv={false}
@@ -240,7 +243,13 @@ export function SetupClient({ profile, email, currentMonth, fixed, plans, extra,
           </section>
         )}
 
-        <form action={signOutAction} className="card">
+        <form
+          action={async () => {
+            await forgetThisDevice();
+            await signOutAction();
+          }}
+          className="card"
+        >
           <button type="submit" className="btn-soft w-full">
             <IconLogout size={20} stroke={1.75} /> Sign out
           </button>

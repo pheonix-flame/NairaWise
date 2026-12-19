@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { IconHome, IconUsers, IconCreditCard, IconPigMoney, IconSettings } from "@tabler/icons-react";
@@ -22,7 +23,10 @@ export function TabBar() {
     <>
       <header className="sticky top-0 z-30 hidden border-b border-line bg-card/90 backdrop-blur wide:block">
         <div className="mx-auto flex max-w-5xl items-center gap-2 px-6 py-3">
-          <span className="mr-6 text-lg font-extrabold">NairaWise</span>
+          <Link href="/" className="mr-6 flex items-center gap-2 text-lg font-extrabold">
+            <Image src="/icons/icon-192.png" alt="" width={32} height={32} className="rounded-ctl" />
+            NairaWise
+          </Link>
           {tabs.map(({ href, label, Icon }) => {
             const active = isActive(pathname, href);
             return (
