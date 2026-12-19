@@ -1,6 +1,6 @@
 import { naira } from "./money";
 import { addMonths, dayInMonth, dayLabel, daysBetween, monthLabel, monthOf, type Day, type Month } from "./months";
-import { borrowedMonth, loanAmountForMonth, type BorrowedRow, type LoanRow, type OwedRow, type PlanInput } from "./plan";
+import { borrowedMonth, loanAmountForMonth, type BorrowedRow, type LoanRow, type OwedRow, type PlanInput, type Pot } from "./plan";
 import { urgency } from "./urgency";
 
 export type AttentionKind = "salary" | "loan" | "ask" | "borrowed" | "unmoved" | "check" | "rent";
@@ -51,7 +51,7 @@ export interface AttentionInput {
   today: Day;
   freeKobo: number;
   askIfPaid: boolean;
-  unmoved: { id: string; month: Month; amountKobo: number; pot: "savings" | "rent" }[];
+  unmoved: { id: string; month: Month; amountKobo: number; pot: Pot }[];
   openCheck: { id: string; status: string } | null;
   rentBalanceKobo: number;
 }
@@ -107,10 +107,10 @@ export function attentionItems(a: AttentionInput): AttentionItem[] {
     items.push({
       kind: "unmoved",
       id: d.id,
-      title: d.pot === "rent" ? "Move your rent money" : "Move your savings",
+      title: d.pot === "rent" ? "Move your rent money" : d.pot === "ahead" ? "Move your plan-ahead money" : "Move your savings",
       sub: `You accepted it for ${monthLabel(d.month)} but haven't marked it moved.`,
       amountKobo: d.amountKobo,
-      href: d.pot === "rent" ? "/#rent" : "/#savings",
+      href: d.pot === "rent" ? "/#rent" : d.pot === "ahead" ? "/#plan-ahead" : "/#savings",
     });
   }
   const { rent } = input;

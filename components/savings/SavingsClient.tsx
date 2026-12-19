@@ -6,6 +6,7 @@ import {
   IconAlertTriangle,
   IconArrowDownLeft,
   IconArrowUpRight,
+  IconCalendarDollar,
   IconHome2,
   IconRosetteDiscountCheck,
   IconShieldCheck,
@@ -22,12 +23,13 @@ import { MoveSheet } from "./MoveSheet";
 import { WithdrawalVerifySheet } from "./WithdrawalVerifySheet";
 
 type Verified = "none" | "passed" | "flagged";
+type Pot = "savings" | "rent" | "ahead";
 
 export type HistoryItem =
   | {
       type: "deposit";
       id: string;
-      pot: "savings" | "rent";
+      pot: Pot;
       date: string;
       title: string;
       note: string;
@@ -41,7 +43,7 @@ export type HistoryItem =
   | {
       type: "withdrawal";
       id: string;
-      pot: "savings" | "rent";
+      pot: Pot;
       date: string;
       title: string;
       note: string;
@@ -64,6 +66,7 @@ export function SavingsClient({
   history,
   openCheck,
   rent,
+  ahead,
   chart,
   startTakeOut = false,
 }: {
@@ -75,11 +78,13 @@ export function SavingsClient({
   history: HistoryItem[];
   openCheck: { id: string; status: string; dueBy: string } | null;
   rent: { balanceKobo: number; amountKobo: number; mode: string; nextDue: string | null } | null;
+  /** Plan-ahead pot: money kept from one month for a later short month. */
+  ahead: { balanceKobo: number } | null;
   chart: React.ReactNode;
   startTakeOut?: boolean;
 }) {
   const [sheet, setSheet] = useState<
-    | { kind: "takeOut" | "add" | "rentPaid" | "rentAdd" }
+    | { kind: "takeOut" | "add" | "rentPaid" | "rentAdd" | "aheadOut" | "aheadAdd" }
     | { kind: "verifyDeposit"; item: Extract<HistoryItem, { type: "deposit" }> }
     | { kind: "verifyWithdrawal"; id: string; amountKobo: number; expectedBalanceKobo: number }
     | { kind: "edit"; item: Extract<HistoryItem, { type: "deposit" | "withdrawal" }> }
@@ -173,6 +178,29 @@ export function SavingsClient({
             </section>
           )}
 
+          {ahead && (
+            <section id="plan-ahead-pot" className="card">
+              <div className="flex items-start gap-4">
+                <span className="flex size-12 shrink-0 items-center justify-center rounded-ctl bg-soft text-seg-ahead">
+                  <IconCalendarDollar size={26} stroke={1.75} />
+                </span>
+                <div className="flex-1">
+                  <p className="text-sm text-muted">Plan-ahead pot</p>
+                  <p className="text-3xl font-extrabold tabular-nums">{naira(ahead.balanceKobo)}</p>
+                  <p className="text-sm text-muted">Kept from one month for a later month that would be short. Home tells you when to use it.</p>
+                </div>
+              </div>
+              <div className="mt-4 flex flex-wrap gap-2">
+                <button type="button" className="btn-primary" disabled={ahead.balanceKobo <= 0} onClick={() => setSheet({ kind: "aheadOut" })}>
+                  Use it
+                </button>
+                <button type="button" className="btn-soft" onClick={() => setSheet({ kind: "aheadAdd" })}>
+                  Add money
+                </button>
+              </div>
+            </section>
+          )}
+
           <section className="card">
             <h2 className="mb-3 text-xl font-bold">Balance over time</h2>
             {chart}
@@ -217,7 +245,7 @@ export function SavingsClient({
                         <span className="block truncate font-bold">{h.title}</span>
                         <span className="block text-sm text-muted">
                           {pending ? "Accepted, not moved yet" : fullDate(h.date)}
-                          {h.pot === "rent" ? " · rent money" : ""}
+                          {h.pot === "rent" ? " · rent money" : h.pot === "ahead" ? " · plan-ahead pot" : ""}
                           {h.type === "withdrawal" && h.addToMonthIncome ? " · added to that month's money" : ""}
                         </span>
                         <span className="mt-1 flex gap-1">
@@ -354,6 +382,40 @@ export function SavingsClient({
               return k !== null && k > rent.balanceKobo ? `You only have ${naira(rent.balanceKobo)} in rent money` : null;
             }}
             onSubmit={(v) => takeOut({ ...v, pot: "rent", reason: "Rent paid", addToIncome: false })}
+            onDone={close}
+          />
+        )}
+      </Sheet>
+
+      <Sheet open={sheet?.kind === "aheadOut"} onClose={close} title="Use plan-ahead money">
+        {sheet?.kind === "aheadOut" && ahead && (
+          <FormBody
+            fields={[
+              { name: "amount", label: "Amount (₦)", type: "money", required: true, hint: `In the pot: ${naira(ahead.balanceKobo)}. It's added to that month's money in.` },
+              { name: "date", label: "Date", type: "date", required: true },
+              { name: "reason", label: "What for", type: "text", required: true },
+            ]}
+            initial={{ amount: koboToInput(ahead.balanceKobo || null), date: today, reason: "Cover a short month" }}
+            extraCheck={(v) => {
+              const k = toKobo(String(v.amount));
+              return k !== null && k > ahead.balanceKobo ? `You only have ${naira(ahead.balanceKobo)} in your plan-ahead pot` : null;
+            }}
+            onSubmit={(v) => takeOut({ ...v, pot: "ahead", addToIncome: true })}
+            onDone={close}
+          />
+        )}
+      </Sheet>
+
+      <Sheet open={sheet?.kind === "aheadAdd"} onClose={close} title="Add to plan-ahead pot">
+        {sheet?.kind === "aheadAdd" && (
+          <FormBody
+            fields={[
+              { name: "amount", label: "Amount (₦)", type: "money", required: true },
+              { name: "date", label: "Date", type: "date", required: true },
+              { name: "note", label: "Note (optional)", type: "text" },
+            ]}
+            initial={{ amount: "", date: today, note: "" }}
+            onSubmit={(v) => addMoney({ ...v, pot: "ahead" })}
             onDone={close}
           />
         )}

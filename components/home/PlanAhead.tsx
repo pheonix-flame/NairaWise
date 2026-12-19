@@ -2,73 +2,181 @@
 
 import { useState } from "react";
 import { IconBulb, IconCheck, IconCircleCheck, IconCopy, IconExternalLink, IconShieldCheck, IconTrendingUp } from "@tabler/icons-react";
+import { Sheet } from "@/components/ui/Sheet";
+import { FormBody } from "@/components/ui/Form";
+import { Chip, useAction } from "@/components/ui/bits";
+import { acceptMonthly, addMoney, markMoved, takeOut } from "@/lib/actions/savings";
 import type { AheadAdvice } from "@/lib/ahead";
-import { naira } from "@/lib/money";
+import { koboToInput, naira } from "@/lib/money";
 import { monthLabel } from "@/lib/months";
 import { claudeLink, gigPrompt, SIDE_GIGS } from "@/lib/side-gigs";
 
-export function PlanAheadCard({ advice, isCurrent }: { advice: AheadAdvice; isCurrent: boolean }) {
-  const { shortMonths, keepKobo, safeKobo, lastMonthOverKobo, uncoveredKobo, firstUncoveredMonth } = advice;
-  const name = monthLabel(advice.month);
-  const allGood = keepKobo === 0 && lastMonthOverKobo === 0 && uncoveredKobo === 0;
+type Row = { id: string; amountKobo: number; status: "accepted" | "moved" } | null;
+
+function Dot({ tone }: { tone: "red" | "amber" | "green" }) {
+  const cls = tone === "red" ? "bg-red" : tone === "amber" ? "bg-amber" : "bg-green";
+  return <span className={`mt-1.5 size-2 shrink-0 rounded-full ${cls}`} aria-hidden />;
+}
+
+function listMonths(months: string[]) {
+  const names = months.slice(0, 3).map(monthLabel);
+  if (months.length > 3) names.push(`${months.length - 3} more`);
+  return names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : (names[0] ?? "later months");
+}
+
+export function PlanAheadCard({ advice, isCurrent, row, today }: { advice: AheadAdvice; isCurrent: boolean; row: Row; today: string }) {
+  const a = advice;
+  const name = monthLabel(a.month);
+  const act = useAction();
+  const [change, setChange] = useState(false);
+  const forMonths = listMonths(a.shortMonths.map((s) => s.month));
+  const allGood =
+    a.needKobo === 0 && a.keptKobo === 0 && a.lastMonthOverKobo === 0 && a.shortNowKobo === 0 && a.earnKobo === 0 && a.laterFromSavingsKobo === 0;
 
   if (allGood) {
     return (
-      <section className="card flex items-start gap-3">
+      <section id="plan-ahead" className="card flex scroll-mt-24 items-start gap-3">
         <IconCircleCheck size={24} stroke={1.75} className="mt-0.5 shrink-0 text-green" />
         <div>
           <h2 className="font-bold">Plan ahead</h2>
           <p className="text-sm text-muted">
-            The next 12 months are covered. You can spend {name}&apos;s free money ({naira(Math.max(0, advice.freeKobo))}) without leaving a later month short.
+            The next 12 months are covered. You can spend {name}&apos;s free money ({naira(Math.max(0, a.freeKobo))}) without leaving a later month short.
           </p>
         </div>
       </section>
     );
   }
 
+  const tight = a.earnKobo > 0 || a.laterFromSavingsKobo > 0 || a.fromSavingsKobo > 0;
   const tips: string[] = [];
-  for (const s of shortMonths.slice(0, 3)) {
-    if (s.plansKobo > 0) tips.push(`Move or cut plans in ${monthLabel(s.month)} (${naira(s.plansKobo)}).`);
-    if (s.savingKobo > 0) tips.push(`Save less in ${monthLabel(s.month)} (${naira(s.savingKobo)} accepted).`);
+  if (tight) {
+    for (const s of a.shortMonths.slice(0, 3)) {
+      if (s.plansKobo > 0) tips.push(`Move or cut plans in ${monthLabel(s.month)} (${naira(s.plansKobo)}).`);
+      if (s.savingKobo > 0) tips.push(`Save less in ${monthLabel(s.month)} (${naira(s.savingKobo)} accepted).`);
+    }
   }
+
+  // Move this month's share into the pot. One row per month; extra moves after that are added on.
+  const moveTotal = (row?.status === "accepted" ? row.amountKobo : 0) + a.moveKobo;
+  const move = (amount: string) => {
+    if (row?.status === "moved") return addMoney({ pot: "ahead", amount, date: today, note: `Kept from ${name} for later` });
+    return acceptMonthly({ pot: "ahead", month: a.month, amount });
+  };
+  const moveNow = () =>
+    act.go(async () => {
+      if (row?.status === "moved") return move(koboToInput(a.moveKobo));
+      const res = await acceptMonthly({ pot: "ahead", month: a.month, amount: koboToInput(moveTotal) });
+      if (!res.ok || !res.id) return res;
+      return markMoved({ id: res.id });
+    });
+  const take = (pot: "ahead" | "savings", amountKobo: number) =>
+    act.go(() => takeOut({ pot, amount: koboToInput(amountKobo), date: today, reason: `To cover ${name}`, addToIncome: true }));
 
   return (
     <>
-      <section className={`card ${uncoveredKobo > 0 ? "ring-2 ring-red" : ""}`}>
+      <section id="plan-ahead" className={`card scroll-mt-24 ${a.earnKobo > 0 ? "ring-2 ring-red" : ""}`}>
         <h2 className="mb-1 flex items-center gap-2 text-xl font-bold">
-          <IconShieldCheck size={22} stroke={1.75} className={uncoveredKobo > 0 ? "text-red" : "text-amber"} /> Plan ahead
+          <IconShieldCheck size={22} stroke={1.75} className={a.earnKobo > 0 ? "text-red" : "text-amber"} /> Plan ahead
         </h2>
-        <p className="text-sm text-muted">Safe to spend in {name}</p>
-        <p className="text-3xl font-extrabold tabular-nums">{naira(safeKobo)}</p>
-        <p className="mb-3 text-sm text-muted">of {naira(advice.freeKobo)} free money</p>
 
-        <ul className="space-y-2 text-sm">
-          {shortMonths.map((s) => (
+        {moveTotal > 0 && (
+          <>
+            <p className="text-sm text-muted">Move to your plan-ahead pot · {name}</p>
+            <p className="text-3xl font-extrabold tabular-nums">{naira(moveTotal)}</p>
+            <p className="text-sm text-muted">
+              Kept for {forMonths}. Move it to a separate account, so spending now doesn&apos;t leave you broke next month. It&apos;s already taken off your
+              free money and the savings suggestion below.
+            </p>
+          </>
+        )}
+        {moveTotal === 0 && a.keptKobo > 0 && (
+          <p className="mb-1">
+            <Chip tone="green">
+              <IconCheck size={16} stroke={2} /> {naira(a.keptKobo)} kept from {name}
+            </Chip>
+          </p>
+        )}
+
+        <ul className="mt-3 space-y-2 text-sm">
+          {a.shortNowKobo > 0 && (
+            <li className="flex items-start gap-2">
+              <Dot tone="red" />
+              <span>
+                <b>{name}</b> is {naira(a.shortNowKobo)} short.
+                {a.fromPotKobo > 0 && ` ${isCurrent ? "Take" : `When ${name} starts, take`} ${naira(a.fromPotKobo)} from your plan-ahead pot.`}
+                {a.fromSavingsKobo > 0 &&
+                  ` ${a.fromPotKobo > 0 ? "Then take" : isCurrent ? "Take" : `When ${name} starts, take`} ${naira(a.fromSavingsKobo)} from your savings.`}
+              </span>
+            </li>
+          )}
+          {a.shortMonths.map((s) => (
             <li key={s.month} className="flex items-start gap-2">
-              <span className="mt-1.5 size-2 shrink-0 rounded-full bg-red" aria-hidden />
+              <Dot tone="red" />
               <span>
                 <b>{monthLabel(s.month)}</b> is {naira(s.shortKobo)} short on its own.
               </span>
             </li>
           ))}
-          {keepKobo > 0 && (
+          {a.potKobo > 0 && a.needKobo > 0 && (
             <li className="flex items-start gap-2">
-              <span className="mt-1.5 size-2 shrink-0 rounded-full bg-amber" aria-hidden />
+              <Dot tone="green" />
               <span>
-                Keep <b>{naira(Math.min(keepKobo, Math.max(0, advice.freeKobo - lastMonthOverKobo)))}</b> of {name}&apos;s money for the months ahead
-                {isCurrent ? ", so spending now doesn't leave you broke next month." : "."}
+                {naira(a.potKobo)} is already in your plan-ahead pot for {forMonths}.
               </span>
             </li>
           )}
-          {lastMonthOverKobo > 0 && (
+          {a.laterFromSavingsKobo > 0 && a.laterMonth && (
             <li className="flex items-start gap-2">
-              <span className="mt-1.5 size-2 shrink-0 rounded-full bg-amber" aria-hidden />
+              <Dot tone="amber" />
               <span>
-                Last month you spent {naira(lastMonthOverKobo)} more than your free money. We&apos;ve taken that off what&apos;s safe this month.
+                That isn&apos;t enough for {monthLabel(a.laterMonth)}. Plan to take {naira(a.laterFromSavingsKobo)} from your savings then.
+              </span>
+            </li>
+          )}
+          {a.lastMonthOverKobo > 0 && (
+            <li className="flex items-start gap-2">
+              <Dot tone="amber" />
+              <span>
+                Last month you spent {naira(a.lastMonthOverKobo)} more than your free money. We&apos;ve taken that off what&apos;s safe this month.
               </span>
             </li>
           )}
         </ul>
+
+        <p className="mt-3 text-sm">
+          Safe to spend in {name}: <b className="tabular-nums">{naira(a.safeKobo)}</b>
+        </p>
+
+        {act.error && (
+          <p className="mt-2 text-sm font-semibold text-red" role="alert">
+            {act.error}
+          </p>
+        )}
+
+        {isCurrent && (moveTotal > 0 || a.fromPotKobo > 0 || a.fromSavingsKobo > 0) && (
+          <div className="mt-4 flex flex-wrap gap-2">
+            {moveTotal > 0 && (
+              <>
+                <button type="button" className="btn-primary" disabled={act.pending} onClick={moveNow}>
+                  <IconCheck size={20} stroke={2} /> I&apos;ve moved it
+                </button>
+                <button type="button" className="btn-soft" onClick={() => setChange(true)}>
+                  Different amount
+                </button>
+              </>
+            )}
+            {a.fromPotKobo > 0 && (
+              <button type="button" className="btn-primary" disabled={act.pending} onClick={() => take("ahead", a.fromPotKobo)}>
+                I&apos;ve taken {naira(a.fromPotKobo)} from the pot
+              </button>
+            )}
+            {a.fromSavingsKobo > 0 && (
+              <button type="button" className="btn-soft" disabled={act.pending} onClick={() => take("savings", a.fromSavingsKobo)}>
+                I&apos;ve taken {naira(a.fromSavingsKobo)} from savings
+              </button>
+            )}
+          </div>
+        )}
 
         {tips.length > 0 && (
           <div className="mt-3 rounded-ctl bg-soft p-3 text-sm">
@@ -82,9 +190,18 @@ export function PlanAheadCard({ advice, isCurrent }: { advice: AheadAdvice; isCu
             </ul>
           </div>
         )}
+
+        <Sheet open={change} onClose={() => setChange(false)} title="Plan-ahead money this month">
+          <FormBody
+            fields={[{ name: "amount", label: "Amount (₦)", type: "money", required: true, hint: `We suggest ${naira(moveTotal)} for ${forMonths}.` }]}
+            initial={{ amount: koboToInput(moveTotal) }}
+            onSubmit={(v) => move(String(v.amount))}
+            onDone={() => setChange(false)}
+          />
+        </Sheet>
       </section>
 
-      {uncoveredKobo > 0 && firstUncoveredMonth && <EarnMoreCard shortKobo={uncoveredKobo} month={monthLabel(firstUncoveredMonth)} />}
+      {a.earnKobo > 0 && a.earnMonth && <EarnMoreCard shortKobo={a.earnKobo} month={monthLabel(a.earnMonth)} />}
     </>
   );
 }
@@ -111,8 +228,8 @@ function EarnMoreCard({ shortKobo, month }: { shortKobo: number; month: string }
         <IconTrendingUp size={22} stroke={1.75} className="text-green" /> You need more money coming in
       </h2>
       <p className="mb-3 text-sm text-muted">
-        Even if you spend nothing more, you&apos;ll be {naira(shortKobo)} short by {month}. Cutting costs alone won&apos;t close this. These are side gigs people
-        do alongside a job. Copy a prompt and paste it into Claude to get a plan for it.
+        Even after your plan-ahead pot and savings, you&apos;ll be {naira(shortKobo)} short by {month}. Cutting costs alone won&apos;t close this. These are
+        online side hustles you can do from your phone or laptop. Copy a prompt and paste it into Claude to get a step-by-step plan.
       </p>
       <ul className="divide-y divide-line">
         {gigs.map((g) => {
