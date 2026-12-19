@@ -142,3 +142,21 @@ textarea {
 @utility chip {
   @apply inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold;
 }
+
+/* Hide amounts: a privacy screen until the PIN is typed. */
+[data-hide-amounts]:not([data-shield-ready]) {
+  visibility: hidden;
+}
+
+[data-hide-amounts] .tabular-nums,
+[data-hide-amounts] input[inputmode="decimal"]:not(:focus),
+[data-hide-amounts] svg text,
+[data-hide-amounts] [data-nw-amount] {
+  filter: blur(7px);
+  user-select: none;
+}
+
+::highlight(nw-amounts) {
+  color: transparent;
+  background-color: color-mix(in srgb, var(--muted) 30%, transparent);
+}

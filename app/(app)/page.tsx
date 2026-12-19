@@ -5,12 +5,14 @@ import { SegBar } from "@/components/ui/SegBar";
 import { MonthPicker } from "@/components/home/MonthPicker";
 import { SavingsCard, RentCard, SalaryCard, ExtraPayCard, SpendingCard } from "@/components/home/HomeCards";
 import { Attention } from "@/components/home/Attention";
+import { PlanAheadCard } from "@/components/home/PlanAhead";
+import { planAhead } from "@/lib/ahead";
 import { loadAll } from "@/lib/data";
 import { adviseExtraPay } from "@/lib/advice";
 import { attentionItems } from "@/lib/attention";
 import { SEGMENT_COLOR, FIXED_KIND_LABEL } from "@/lib/labels";
 import { naira } from "@/lib/money";
-import { isMonth, monthLabel, shortMonth } from "@/lib/months";
+import { addMonths, isMonth, monthLabel, shortMonth } from "@/lib/months";
 import { payWindow, salaryState, shouldAskIfPaid } from "@/lib/payday";
 import { computeMonth, potBalance, projection, rentBehind, rentDueMonth, segments } from "@/lib/plan";
 import { requireUserId } from "@/lib/session";
@@ -26,6 +28,12 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   const thisPlan = isCurrent ? plan : computeMonth(input, currentMonth, currentMonth);
   const months = projection(input, currentMonth, currentMonth, 12);
   const segs = segments(plan);
+  // Looking ahead only makes sense for this month and later ones.
+  const ahead =
+    m >= currentMonth
+      ? planAhead(projection(input, m, currentMonth, 12), isCurrent ? computeMonth(input, addMonths(currentMonth, -1), currentMonth) : null)
+      : null;
+  const limited = ahead && ahead.safeKobo < Math.max(0, plan.free);
 
   const win = payWindow(currentMonth, profile.payDayFrom, profile.payDayTo);
   const salaryReceived = d.salary.some((r) => r.month === currentMonth);
@@ -113,6 +121,8 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
 
       <div className="grid grid-cols-1 gap-4 wide:grid-cols-2 wide:items-start">
         <div className="space-y-4">
+          {ahead && <PlanAheadCard advice={ahead} isCurrent={isCurrent} />}
+
           <SavingsCard
             month={m}
             suggestedKobo={plan.suggested}
@@ -178,7 +188,8 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
             month={m}
             today={today}
             entries={d.spending.filter((x) => x.month === m).map((x) => ({ id: x.id, note: x.note, amountKobo: x.amountKobo, spentOn: x.spentOn }))}
-            freeKobo={plan.free}
+            freeKobo={limited ? ahead.safeKobo : plan.free}
+            freeLabel={limited ? "safe to spend" : "free"}
           />
         </div>
 
@@ -207,6 +218,9 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
                 </li>
               ))}
             </ul>
+            <Link href="/history" className="btn mt-2 w-full text-accent">
+              See past months
+            </Link>
           </section>
         </div>
       </div>

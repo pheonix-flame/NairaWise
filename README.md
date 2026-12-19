@@ -37,7 +37,12 @@ A free personal money planner for people paid in naira. Tell it your salary, loa
 - Extra pay (bonus, medical allowance, leave allowance, other): the app suggests how to use it. First cover any shortfall, then top up rent if you are behind, then split the rest 50% savings and 50% to enjoy (dates, outings, treats).
 - Spending log: note what you spent, and the app shows what is left this month.
 - Needs attention: loans due, people to ask for money, borrowed money due, savings not moved yet, open savings checks.
-- The next 12 months at a glance.
+- **Plan ahead** (this month and future months): looks at the next 12 months and tells you how much is *safe to spend* now, so spending this month doesn't leave you broke next month. If a later month is short, it says how much to keep back, and if last month went over, that's taken into account too.
+- **Need more money?** When even keeping money back isn't enough, the app says so plainly and suggests side gigs people in Nigeria do today (tutoring, freelancing, small chops, POS, reselling and more). Each one has a ready prompt you can copy into Claude, or open straight in Claude, to get a step-by-step plan. The prompt only has the amount and month, never your name or salary.
+- The next 12 months at a glance, with a link to **History** for months that have passed.
+
+**History**
+- Past months in one place: extra pay, plans, what you spent, money moved to savings and rent, money taken out and money lent. Setup only lists this month and later, so the lists stay short.
 
 **People**
 - *Owe me* and *I owe*. Money you lend comes off that month's free money and is tracked until you get it back.
@@ -60,6 +65,18 @@ A free personal money planner for people paid in naira. Tell it your salary, loa
 - Turn on notifications in **Setup → Phone app and notifications**, per device. iPhone needs iOS 16.4 or later, and NairaWise must be opened from the home screen first.
 - Nothing is cached offline, so you never see old money figures.
 
+**Hide amounts**
+- Turn on in **Setup → Hide amounts** and choose a PIN. Every amount in the app is blurred until you tap the eye next to the page title and type your PIN. Amounts show for 15 minutes, then blur again (or tap the eye to hide them straight away).
+- Forgot the PIN? Sign out, sign in again with an email code, and within 15 minutes you can turn it off in Setup without the old PIN.
+- It's a privacy screen for people looking at your phone, not encryption. Emails and notifications still show amounts.
+
+**Your data**
+- **Clear all my data** (type CLEAR): removes your plan and history and starts you fresh. You stay signed in.
+- **Delete my account** (type DELETE): removes your account and everything in it and signs you out everywhere.
+
+**Changes don't rewrite the past**
+- Changing a fixed cost or your salary starts from this month. Months that have passed keep the amounts they had.
+
 **Sign-in**
 - Type your email, then the 6-digit code we email you. The code works once, for 15 minutes.
 - If you switch to your email app and back, the app remembers you're waiting for a code.
@@ -75,6 +92,16 @@ These are taken from the running app with sample data.
 | Home | People | Loans | Savings | Setup |
 |---|---|---|---|---|
 | <img src="docs/screenshots/home-mobile.png" width="160"> | <img src="docs/screenshots/people-mobile.png" width="160"> | <img src="docs/screenshots/loans-mobile.png" width="160"> | <img src="docs/screenshots/savings-mobile.png" width="160"> | <img src="docs/screenshots/setup-mobile.png" width="160"> |
+
+Plan ahead, side gigs, History and hidden amounts:
+
+| Plan ahead | Need more money? | History | Hidden amounts |
+|---|---|---|---|
+| <img src="docs/screenshots/plan-ahead-card.png" width="200"> | <img src="docs/screenshots/side-gigs-card.png" width="200"> | <img src="docs/screenshots/history-mobile.png" width="160"> | <img src="docs/screenshots/hidden-mobile.png" width="160"> |
+
+| Hide amounts (Setup) | Your data (Setup) |
+|---|---|
+| <img src="docs/screenshots/hide-amounts-card.png" width="240"> | <img src="docs/screenshots/your-data-card.png" width="240"> |
 
 Quick-loan advisor and dark mode:
 
@@ -255,6 +282,8 @@ GitHub Actions (`.github/workflows/ci.yml`) runs on every push to `uat` and ever
 - **Account numbers**: only the last 4 digits are kept, in your browser's local storage, never in the database.
 - **Sign-in** is by a 6-digit email code (no passwords). The code works once, for 15 minutes, and only the newest code works. At most 5 sign-in emails per address per hour. After 5 wrong codes in 15 minutes the code is thrown away, and after 10 wrong codes in a day the email is locked until tomorrow. The sign-in route only accepts a code that went through this check (a short-lived signed cookie), so it can't be guessed directly. Sessions last 30 days.
 - **Notifications** only go to the real browser push services (Google, Apple, Mozilla, Microsoft), never to any other address. The private key is stored encrypted. Signing out turns notifications off on that device. Notifications show a short summary only.
+- **Hide amounts PIN** is stored as a salted scrypt hash, never as the PIN, and never sent to the browser. It's checked on the server, with at most 5 wrong tries per 15 minutes. Showing amounts sets a signed, HTTP-only cookie for 15 minutes.
+- **Side-gig prompts** open claude.ai only when you tap *Ask Claude*. The prompt holds the shortfall and month, nothing else.
 - **Every read and write** goes through server actions that check your session and only touch your own rows.
 - **Setup page**: protected by the setup code (`CRON_SECRET`, compared in constant time), and locked once setup is done. The email password is stored encrypted (AES-256-GCM). The sign-in secret is generated for you and stored in the database; anyone with database access could read it, so keep the database private (or set `AUTH_SECRET` in Vercel instead).
 - **Reminder job**: `/api/cron/daily` refuses requests without `Authorization: Bearer <CRON_SECRET>`.
@@ -271,6 +300,8 @@ For a month:
 - **Spare** = base − food, light and other utilities − rent set-aside − money lent this month − plans.
 - **Suggested savings** = the smaller of *save % of base* and *half of spare*, rounded **down** to ₦1,000 (never below ₦0).
 - **Free to spend** = spare − savings you accepted. Spending you log is taken from this to show what's left.
+- **Safe to spend** (plan ahead): going back from the 12th month, each short month adds to what earlier months must keep, and a month with money to spare pays some of it off. *Keep* is what's still needed for next month onwards, plus any overspend from last month. Safe to spend = free to spend − keep (never below ₦0). If keep is more than this month's free money, the gap is money you need to earn.
+- Fixed costs and salary are dated: each change applies from the month you make it, so past months keep their old amounts.
 
 **Worked example (December 2026, checked by a test):** salary ₦534,000 + medical allowance ₦801,000; four small loans cleared in December (₦146,118.80, ₦160,852.78, ₦134,060.54, ₦92,117.45) + big loan ₦105,827.36; work ₦100,000; food ₦90,000; plans ₦220,000; save 30%.
 → debts ₦638,977, base ₦596,023, spare ₦286,023, suggested **₦143,000**; after accepting it, free to spend **₦143,023**.
@@ -283,12 +314,14 @@ For a month:
 ## Project layout
 
 ```
-app/            pages (Home, People, Loans, Savings, Setup, login, install) and API routes (auth, daily cron)
+app/            pages (Home, People, Loans, Savings, Setup, History, login, install) and API routes (auth, daily cron)
 components/     UI for each page, plus shared pieces (sheets, forms, tab bar)
 lib/plan.ts     the money maths
 lib/urgency.ts  who to ask for money and when
 lib/payday.ts   payday window and "have you been paid?"
 lib/advice.ts   extra-pay advice     lib/loan-advice.ts  quick-loan advice
+lib/ahead.ts    plan ahead (safe to spend)   lib/side-gigs.ts  side gigs and Claude prompts
+lib/amount-*.ts hide amounts (PIN and unlock)
 lib/parse.ts    reading amounts and balances from screenshot/statement text
 lib/digest.ts   the daily reminder (email and notification)
 lib/otp*.ts     sign-in codes and wrong-code limits

@@ -37,7 +37,7 @@ export function clock(profile: Pick<Profile, "timezone">) {
 export async function loadAll(userId: string) {
   const db = getDb();
   const profile = await getProfile(userId);
-  const [loans, borrowed, owed, fixed, plans, extra, deposits, withdrawals, checks, spending, salary] = await Promise.all([
+  const [loans, borrowed, owed, fixed, plans, extra, deposits, withdrawals, checks, spending, salary, salaryHistory] = await Promise.all([
     db.select().from(s.loans).where(eq(s.loans.userId, userId)).orderBy(s.loans.createdAt),
     db.select().from(s.borrowed).where(eq(s.borrowed.userId, userId)).orderBy(s.borrowed.createdAt),
     db.select().from(s.owedToMe).where(eq(s.owedToMe.userId, userId)).orderBy(s.owedToMe.createdAt),
@@ -49,10 +49,12 @@ export async function loadAll(userId: string) {
     db.select().from(s.savingsChecks).where(eq(s.savingsChecks.userId, userId)).orderBy(desc(s.savingsChecks.createdAt)),
     db.select().from(s.spending).where(eq(s.spending.userId, userId)).orderBy(desc(s.spending.spentOn)),
     db.select().from(s.salaryReceipts).where(eq(s.salaryReceipts.userId, userId)),
+    db.select().from(s.salaryHistory).where(eq(s.salaryHistory.userId, userId)),
   ]);
 
   const input: PlanInput = {
     salaryKobo: profile.salaryKobo,
+    salaryHistory: salaryHistory.map((h) => ({ fromMonth: h.fromMonth, salaryKobo: h.salaryKobo })),
     saveRatePct: profile.saveRatePct,
     openingSavingsKobo: profile.openingSavingsKobo,
     rent: {

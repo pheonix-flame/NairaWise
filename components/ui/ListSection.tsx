@@ -27,6 +27,7 @@ export function ListSection({
   empty,
   onSave,
   onDelete,
+  footer,
 }: {
   title: string;
   intro?: string;
@@ -37,6 +38,7 @@ export function ListSection({
   empty: string;
   onSave: (v: Values) => Promise<ActionResult>;
   onDelete: (v: { id: string }) => Promise<ActionResult>;
+  footer?: React.ReactNode;
 }) {
   const [editing, setEditing] = useState<ListRow | "new" | null>(null);
   const [pending, start] = useTransition();
@@ -80,6 +82,7 @@ export function ListSection({
           ))}
         </ul>
       )}
+      {footer}
       <Sheet
         open={editing !== null}
         onClose={() => {

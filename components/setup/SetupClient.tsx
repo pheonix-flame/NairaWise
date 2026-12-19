@@ -1,10 +1,13 @@
 "use client";
 
 import { useEffect, useState, useTransition } from "react";
-import { IconDeviceMobile, IconLogout, IconMailCog } from "@tabler/icons-react";
+import Link from "next/link";
+import { IconChevronRight, IconDeviceMobile, IconHistory, IconLogout, IconMailCog } from "@tabler/icons-react";
 import { updateEmailSettings } from "@/lib/actions/install";
 import { EmailSettingsForm } from "@/components/install/EmailSettingsForm";
 import { AppCard, forgetThisDevice } from "./AppCard";
+import { DangerCard } from "./DangerCard";
+import { PrivacyCard } from "./PrivacyCard";
 import {
   deleteExtraIncome,
   deleteFixedCost,
@@ -44,6 +47,24 @@ export interface SetupProps {
   plans: { id: string; name: string; amountKobo: number; month: string }[];
   extra: { id: string; name: string; amountKobo: number; month: string; kind: keyof typeof EXTRA_KIND_LABEL }[];
   mail: { fromEnv: boolean; user: string; provider: string; host: string; port: string; senderName: string } | null;
+  /** How many plans and extra pay entries are in past months (shown on the History page). */
+  pastCount: { plans: number; extra: number };
+  /** Hide amounts: whether it's on, and whether you just signed in with an email code (so a forgotten PIN can be turned off). */
+  amountLock: { on: boolean; canResetWithoutPin: boolean };
+}
+
+function HistoryLink({ count, what }: { count: number; what: string }) {
+  if (!count) return null;
+  return (
+    <Link href="/history" className="mt-2 flex min-h-11 items-center gap-2 rounded-ctl bg-soft px-3 text-sm font-semibold text-muted">
+      <IconHistory size={18} stroke={1.75} />
+      <span className="flex-1">
+        {count} {what} from past months
+      </span>
+      <span className="text-accent">History</span>
+      <IconChevronRight size={18} stroke={1.75} className="text-accent" />
+    </Link>
+  );
 }
 
 const profileFields: Field[] = [
@@ -73,7 +94,7 @@ const rentFields: Field[] = [
 const kindOptions = (Object.keys(FIXED_KIND_LABEL) as FixedKind[]).map((k) => ({ value: k, label: FIXED_KIND_LABEL[k] }));
 const extraOptions = (Object.keys(EXTRA_KIND_LABEL) as (keyof typeof EXTRA_KIND_LABEL)[]).map((k) => ({ value: k, label: EXTRA_KIND_LABEL[k] }));
 
-export function SetupClient({ profile, email, currentMonth, fixed, plans, extra, mail }: SetupProps) {
+export function SetupClient({ profile, email, currentMonth, fixed, plans, extra, mail, pastCount, amountLock }: SetupProps) {
   const [reminders, setRem] = useState(profile.emailReminders);
   const [remPending, startRem] = useTransition();
   const [saved, setSaved] = useState<string | null>(null);
@@ -146,12 +167,13 @@ export function SetupClient({ profile, email, currentMonth, fixed, plans, extra,
         </section>
 
         <AppCard />
+        <PrivacyCard {...amountLock} />
       </div>
 
       <div className="space-y-4">
         <ListSection
           title="Fixed monthly costs"
-          intro="“Going to work” costs come out straight after debts. Home costs come out after."
+          intro="“Going to work” costs come out straight after debts. Home costs come out after. A change starts this month; months that have passed keep the old amount."
           noun="fixed cost"
           rows={fixed.map((f) => ({
             id: f.id,
@@ -193,6 +215,7 @@ export function SetupClient({ profile, email, currentMonth, fixed, plans, extra,
           empty="No plans yet. Tap Add when you plan to spend on something."
           onSave={savePlan}
           onDelete={deletePlan}
+          footer={<HistoryLink count={pastCount.plans} what={pastCount.plans === 1 ? "plan" : "plans"} />}
         />
 
         <ListSection
@@ -217,6 +240,7 @@ export function SetupClient({ profile, email, currentMonth, fixed, plans, extra,
           empty="No extra income yet. Tap Add when a bonus or allowance comes in."
           onSave={saveExtraIncome}
           onDelete={deleteExtraIncome}
+          footer={<HistoryLink count={pastCount.extra} what="extra pay" />}
         />
 
         {mail && (
@@ -242,6 +266,8 @@ export function SetupClient({ profile, email, currentMonth, fixed, plans, extra,
             )}
           </section>
         )}
+
+        <DangerCard onCleared={() => window.location.reload()} />
 
         <form
           action={async () => {
