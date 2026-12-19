@@ -299,11 +299,13 @@ export function SpendingCard({
   today,
   entries,
   freeKobo,
+  freeLabel = "free",
 }: {
   month: string;
   today: string;
   entries: { id: string; note: string; amountKobo: number; spentOn: string }[];
   freeKobo: number;
+  freeLabel?: string;
 }) {
   const [adding, setAdding] = useState(false);
   const act = useAction();
@@ -318,7 +320,7 @@ export function SpendingCard({
         </button>
       </div>
       <p className="text-sm text-muted">
-        {naira(spent)} spent of {naira(freeKobo)} free ·{" "}
+        {naira(spent)} spent of {naira(freeKobo)} {freeLabel} ·{" "}
         <span className={left < 0 ? "font-bold text-red" : "font-bold text-green"}>{left < 0 ? `${naira(-left)} over` : `${naira(left)} left`}</span>
       </p>
       {entries.length === 0 ? (
