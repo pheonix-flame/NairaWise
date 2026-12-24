@@ -22,13 +22,17 @@ export function SavingsCard({
   row,
   expectedBalanceKobo,
   canAccept,
+  canMove,
 }: {
   month: string;
   suggestedKobo: number;
   why: string;
   row: { id: string; amountKobo: number; status: "accepted" | "moved"; verified: Verified } | null;
   expectedBalanceKobo: number;
+  /** Only this month's savings can be accepted. */
   canAccept: boolean;
+  /** Money can only be moved once its month has started. */
+  canMove: boolean;
 }) {
   const [sheet, setSheet] = useState<"amount" | "move" | null>(null);
   const act = useAction();
@@ -79,12 +83,16 @@ export function SavingsCard({
         )}
         {row?.status === "accepted" && (
           <>
-            <button type="button" className="btn-primary" onClick={() => setSheet("move")}>
-              <IconCheck size={20} stroke={2} /> I&apos;ve moved it
-            </button>
-            <button type="button" className="btn-soft" onClick={() => setSheet("amount")}>
-              Change
-            </button>
+            {canMove && (
+              <button type="button" className="btn-primary" onClick={() => setSheet("move")}>
+                <IconCheck size={20} stroke={2} /> I&apos;ve moved it
+              </button>
+            )}
+            {canAccept && (
+              <button type="button" className="btn-soft" onClick={() => setSheet("amount")}>
+                Change
+              </button>
+            )}
             <button type="button" className="btn-soft" disabled={act.pending} onClick={() => act.go(() => cancelMonthly({ pot: "savings", month }))}>
               Cancel
             </button>
@@ -108,7 +116,11 @@ export function SavingsCard({
           {row.verified === "flagged" && <Chip tone="red">Flagged</Chip>}
         </div>
       )}
-      {!row && !canAccept && <p className="mt-3 text-sm text-muted">No savings were set for this month.</p>}
+      {!row && !canAccept && (
+        <p className="mt-3 text-sm text-muted">
+          {canMove ? "No savings were set for this month." : `You can accept savings once ${monthLabel(month)} starts.`}
+        </p>
+      )}
 
       <Sheet open={sheet === "amount"} onClose={() => setSheet(null)} title="How much will you save?">
         <FormBody
@@ -189,6 +201,7 @@ export function RentCard({
           </button>
         )}
         {row?.status === "moved" && <Chip tone="green">Set aside</Chip>}
+        {!canAccept && row?.status !== "moved" && <p className="text-sm text-muted">You can set this aside once {monthLabel(month)} starts.</p>}
       </div>
       <Sheet open={change} onClose={() => setChange(false)} title="Rent money this month">
         <FormBody
@@ -232,11 +245,16 @@ export function ExtraPayCard({
   kind,
   advice,
   today,
+  month,
+  started,
 }: {
   name: string;
   kind: keyof typeof EXTRA_KIND_LABEL;
   advice: ExtraPayAdvice;
   today: string;
+  month: string;
+  /** Money can only be moved once its month has started. */
+  started: boolean;
 }) {
   const act = useAction();
   const [saved, setSaved] = useState(false);
@@ -272,7 +290,9 @@ export function ExtraPayCard({
         ))}
       </ol>
       {act.error && <p className="mt-2 text-sm font-semibold text-red">{act.error}</p>}
+      {advice.save > 0 && !started && <p className="mt-3 text-sm text-muted">You can move it to savings once {monthLabel(month)} starts.</p>}
       {advice.save > 0 &&
+        started &&
         (saved ? (
           <p className="mt-3 text-sm font-semibold text-green">Added {naira(advice.save)} to your savings.</p>
         ) : (
@@ -296,12 +316,15 @@ export function ExtraPayCard({
 
 export function SpendingCard({
   month,
+  started,
   today,
   entries,
   freeKobo,
   freeLabel = "free",
 }: {
   month: string;
+  /** Spending can only be logged once the month has started. */
+  started: boolean;
   today: string;
   entries: { id: string; note: string; amountKobo: number; spentOn: string }[];
   freeKobo: number;
@@ -315,16 +338,20 @@ export function SpendingCard({
     <section className="card">
       <div className="mb-1 flex items-center justify-between">
         <h2 className="text-xl font-bold">What I&apos;ve spent</h2>
-        <button type="button" className="btn text-accent" onClick={() => setAdding(true)}>
-          <IconPlus size={20} stroke={2} /> Add
-        </button>
+        {started && (
+          <button type="button" className="btn text-accent" onClick={() => setAdding(true)}>
+            <IconPlus size={20} stroke={2} /> Add
+          </button>
+        )}
       </div>
       <p className="text-sm text-muted">
         {naira(spent)} spent of {naira(freeKobo)} {freeLabel} ·{" "}
         <span className={left < 0 ? "font-bold text-red" : "font-bold text-green"}>{left < 0 ? `${naira(-left)} over` : `${naira(left)} left`}</span>
       </p>
       {entries.length === 0 ? (
-        <p className="py-4 text-center text-muted">Nothing logged yet. Tap Add when you spend.</p>
+        <p className="py-4 text-center text-muted">
+          {started ? "Nothing logged yet. Tap Add when you spend." : `You can log spending once ${monthLabel(month)} starts.`}
+        </p>
       ) : (
         <ul className="mt-2 divide-y divide-line">
           {entries.map((e) => (
