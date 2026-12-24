@@ -3,9 +3,9 @@
 import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { getDb, schema } from "@/lib/db";
-import { loadAll } from "@/lib/data";
+import { clock, getProfile, loadAll } from "@/lib/data";
 import { naira } from "@/lib/money";
-import { monthOf } from "@/lib/months";
+import { monthLabel, monthOf } from "@/lib/months";
 import { potBalance } from "@/lib/plan";
 import { requireUserId } from "@/lib/session";
 import { InvalidInput, bool, day, money, month, oneOf, optText, text, uuid, type Raw } from "@/lib/validate";
@@ -18,6 +18,17 @@ const depMine = (id: string, userId: string) => and(eq(s.savingsDeposits.id, id)
 const wdMine = (id: string, userId: string) => and(eq(s.savingsWithdrawals.id, id), eq(s.savingsWithdrawals.userId, userId));
 const POTS = ["savings", "rent", "ahead"] as const;
 const POT_NAME = { savings: "savings", rent: "your rent money", ahead: "your plan-ahead pot" } as const;
+
+/** Saving, moving or taking out money for a month that hasn't started isn't allowed. */
+async function notFuture(userId: string, m: string, what: string) {
+  const { currentMonth } = clock(await getProfile(userId));
+  if (m > currentMonth) throw new InvalidInput(`You can ${what} once ${monthLabel(m)} starts.`);
+}
+
+async function notFutureDay(userId: string, on: string) {
+  const { today } = clock(await getProfile(userId));
+  if (on > today) throw new InvalidInput("That date hasn't come yet. Use today or an earlier date.");
+}
 
 async function monthlyRow(userId: string, pot: (typeof POTS)[number], m: string) {
   const rows = await getDb()
@@ -33,6 +44,7 @@ export async function acceptMonthly(raw: Raw) {
     const pot = oneOf(raw, "pot", "pot", POTS);
     const m = month(raw, "month", "Month");
     const amountKobo = money(raw, "amount", "Amount");
+    await notFuture(userId, m, "accept this");
     const existing = await monthlyRow(userId, pot, m);
     const db = getDb();
     if (existing) {
@@ -67,6 +79,7 @@ export async function addMoney(raw: Raw) {
     const userId = await requireUserId();
     const pot = raw.pot ? oneOf(raw, "pot", "pot", POTS) : "savings";
     const on = day(raw, "date", "Date");
+    await notFutureDay(userId, on);
     const [row] = await getDb()
       .insert(s.savingsDeposits)
       .values({
@@ -111,6 +124,7 @@ export async function markMoved(raw: Raw) {
     const d = await loadAll(userId);
     const dep = d.deposits.find((x) => x.id === id);
     if (!dep) throw new InvalidInput("We couldn't find that saving. Refresh and try again.");
+    if (dep.month > d.currentMonth) throw new InvalidInput(`You can move this once ${monthLabel(dep.month)} starts.`);
     const expected = potBalance(d.input, dep.pot) + (dep.status === "moved" ? 0 : dep.amountKobo);
     const v = verification(raw, expected, d.today);
     if (v.verified === "passed" && dep.pot === "savings") {
@@ -167,6 +181,7 @@ export async function takeOut(raw: Raw) {
     const pot = raw.pot ? oneOf(raw, "pot", "pot", POTS) : "savings";
     const amountKobo = money(raw, "amount", "Amount");
     const takenOn = day(raw, "date", "Date");
+    await notFutureDay(userId, takenOn);
     const reason = text(raw, "reason", "Reason", 120);
     const d = await loadAll(userId);
     const balance = potBalance(d.input, pot);
