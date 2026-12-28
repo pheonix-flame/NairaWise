@@ -136,7 +136,8 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
             why={why}
             row={savingsRow && { id: savingsRow.id, amountKobo: savingsRow.amountKobo, status: savingsRow.status, verified: savingsRow.verified }}
             expectedBalanceKobo={savingsBal + (savingsRow && savingsRow.status === "accepted" ? savingsRow.amountKobo : 0)}
-            canAccept={m >= currentMonth}
+            canAccept={isCurrent}
+            canMove={m <= currentMonth}
           />
 
           {input.rent.mode !== "none" && (plan.rent > 0 || rentRow) && (
@@ -147,12 +148,12 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
               balanceKobo={rentBal}
               rentKobo={input.rent.amountKobo}
               dueLabel={input.rent.mode === "yearly" && input.rent.nextDue ? monthLabel(rentDueMonth(input.rent)!) : "every month"}
-              canAccept={m >= currentMonth}
+              canAccept={isCurrent}
             />
           )}
 
           {extraAdvice.map(({ item, advice }) => (
-            <ExtraPayCard key={item.id} name={item.name} kind={item.kind} advice={advice} today={today} />
+            <ExtraPayCard key={item.id} name={item.name} kind={item.kind} advice={advice} today={today} month={m} started={m <= currentMonth} />
           ))}
 
           <section className="card">
@@ -193,6 +194,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
 
           <SpendingCard
             month={m}
+            started={m <= currentMonth}
             today={today}
             entries={d.spending.filter((x) => x.month === m).map((x) => ({ id: x.id, note: x.note, amountKobo: x.amountKobo, spentOn: x.spentOn }))}
             freeKobo={limited ? ahead.safeKobo : plan.free}

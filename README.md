@@ -75,6 +75,9 @@ A free personal money planner for people paid in naira. Tell it your salary, loa
 - **Clear all my data** (type CLEAR): removes your plan and history and starts you fresh. You stay signed in.
 - **Delete my account** (type DELETE): removes your account and everything in it and signs you out everywhere.
 
+**Future months are for looking, not doing**
+- You can look at any future month and plan for it, but you can only accept savings, set aside rent or plan-ahead money, mark money as moved, confirm your pay or log spending once that month has started. Dates in the future are refused.
+
 **Changes don't rewrite the past**
 - Changing a fixed cost or your salary starts from this month. Months that have passed keep the amounts they had.
 
