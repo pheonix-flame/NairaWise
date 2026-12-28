@@ -18,6 +18,7 @@ export default async function LoansPage() {
   const { currentMonth, input } = d;
   const thisMonth = computeMonth(input, currentMonth, currentMonth);
   const next = addMonths(currentMonth, 1);
+  const futureFree = projection(input, next, currentMonth, 36).map((p) => ({ month: p.month, free: p.free }));
 
   const loans = d.loans.map((l) => {
     const total = loanTotalPayments(l);
@@ -35,10 +36,17 @@ export default async function LoansPage() {
         debtFree={debtFreeMonth(d.loans)}
         advisor={{
           startMonth: next,
-          futureFree: projection(input, next, currentMonth, 36).map((p) => ({ month: p.month, free: p.free })),
+          futureFree,
           salaryKobo: d.profile.salaryKobo,
           existingMonthlyDebtKobo: d.loans.reduce((a, l) => a + loanAmountForMonth(l, next), 0),
           savingsKobo: savingsBalance(input),
+        }}
+        payoff={{
+          loans: d.loans,
+          currentMonth,
+          // Keep one month of everyday costs back before clearing anything.
+          cushionKobo: thisMonth.work + thisMonth.home,
+          futureFree,
         }}
       />
     </>
