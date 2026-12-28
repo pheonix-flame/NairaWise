@@ -6,12 +6,14 @@ import { clearLoan, deleteLoan, saveLoan, unclearLoan } from "@/lib/actions/loan
 import { koboToInput, naira } from "@/lib/money";
 import { addMonths, monthLabel } from "@/lib/months";
 import type { LoanContext } from "@/lib/loan-advice";
+import type { PayoffContext } from "@/lib/loan-payoff";
 import { FormBody, type Field } from "@/components/ui/Form";
 import { Sheet } from "@/components/ui/Sheet";
 import { Fab } from "@/components/ui/Fab";
 import { Empty } from "@/components/ui/Empty";
 import { Chip, ProgressBar, Tile, useAction } from "@/components/ui/bits";
 import { LoanAdvisor } from "./LoanAdvisor";
+import { PayoffAdvisor } from "./PayoffAdvisor";
 
 export interface LoanView {
   id: string;
@@ -40,9 +42,15 @@ const loanFields: Field[] = [
   { name: "dueDay", label: "Due day of the month (optional)", type: "number", min: 1, max: 31, hint: "We'll remind you 3 days before." },
 ];
 
-const clearFields: Field[] = [
+const clearFields = (currentMonth: string): Field[] => [
   { name: "payoff", label: "Payoff amount (₦)", type: "money", required: true },
   { name: "clearedMonth", label: "Month you clear it", type: "month", required: true },
+  {
+    name: "fromSavings",
+    label: "I took the extra from my savings",
+    type: "checkbox",
+    showIf: (v) => v.clearedMonth === currentMonth,
+  },
 ];
 
 export function LoansClient({
@@ -51,15 +59,19 @@ export function LoansClient({
   payingKobo,
   debtFree,
   advisor,
+  payoff,
 }: {
   loans: LoanView[];
   currentMonth: string;
   payingKobo: number;
   debtFree: string | null;
   advisor: LoanContext;
+  payoff: Omit<PayoffContext, "availableKobo">;
 }) {
   const [open, setOpen] = useState<string | null>(null);
-  const [sheet, setSheet] = useState<{ kind: "add" } | { kind: "edit" | "clear"; loan: LoanView } | null>(null);
+  const [sheet, setSheet] = useState<
+    { kind: "add" } | { kind: "edit"; loan: LoanView } | { kind: "clear"; loan: LoanView; payoffKobo?: number; fromSavings?: boolean } | null
+  >(null);
   const [advise, setAdvise] = useState(false);
   const act = useAction();
   const sorted = [...loans].sort((a, b) => Number(a.cleared) - Number(b.cleared));
@@ -152,6 +164,17 @@ export function LoansClient({
           )}
         </section>
 
+        <div className="space-y-4">
+        {sorted.some((l) => !l.cleared) && (
+          <PayoffAdvisor
+            ctx={payoff}
+            savingsKobo={advisor.savingsKobo}
+            onClear={(p, fromSavings) => {
+              const loan = loans.find((l) => l.id === p.id);
+              if (loan) setSheet({ kind: "clear", loan, payoffKobo: p.payoffKobo, fromSavings });
+            }}
+          />
+        )}
         <section className="card">
           <h2 className="flex items-center gap-2 text-xl font-bold">
             <IconBulb size={22} stroke={1.75} className="text-amber" /> Thinking of a quick loan?
@@ -166,6 +189,7 @@ export function LoansClient({
             <Chip tone="grey">Tip</Chip> Many quick loans charge 5–30% a month. Anything above 4% a month is expensive.
           </p>
         </section>
+        </div>
       </div>
 
       <Fab label="Add loan" onClick={() => setSheet({ kind: "add" })} />
@@ -199,10 +223,15 @@ export function LoansClient({
           <>
             <p className="mb-4 text-sm text-muted">
               Paying it all off? Enter the payoff amount. That month counts the payoff instead of the monthly payment, and nothing after.
+              If you used savings, tick the box and we&apos;ll take the extra out of your savings balance.
             </p>
             <FormBody
-              fields={clearFields}
-              initial={{ payoff: koboToInput(sheet.loan.balanceKobo || null), clearedMonth: currentMonth }}
+              fields={clearFields(currentMonth)}
+              initial={{
+                payoff: koboToInput(sheet.payoffKobo ?? (sheet.loan.balanceKobo || null)),
+                clearedMonth: currentMonth,
+                fromSavings: sheet.fromSavings ?? false,
+              }}
               submitLabel="Clear it"
               onSubmit={(v) => clearLoan({ ...v, id: sheet.loan.id })}
               onDone={() => setSheet(null)}

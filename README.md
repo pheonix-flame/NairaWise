@@ -75,6 +75,13 @@ A free personal money planner for people paid in naira. Tell it your salary, loa
 - **Clear all my data** (type CLEAR): removes your plan and history and starts you fresh. You stay signed in.
 - **Delete my account** (type DELETE): removes your account and everything in it and signs you out everywhere.
 
+**Which loans to clear**
+- On Loans, *Which loans should I clear?* starts with your savings balance (change it to what you have now). It keeps one month of transport, food, light and utilities back, then lists which loans to pay off first:
+  - first the ones where the lender's payoff amount saves you money;
+  - then the ones whose payments would leave a later month short;
+  - then the ones that free the most monthly money for each naira you pay.
+- Loans it can't reach yet are listed with how much more you'd need. *I've cleared it* records the payoff, and can take the extra from savings in the same step.
+
 **Future months are for looking, not doing**
 - You can look at any future month and plan for it, but you can only accept savings, set aside rent or plan-ahead money, mark money as moved, confirm your pay or log spending once that month has started. Dates in the future are refused.
 
